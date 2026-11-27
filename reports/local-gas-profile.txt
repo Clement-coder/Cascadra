@@ -1,0 +1,14 @@
+No files changed, compilation skipped
+
+Ran 1 test for test/Cascadra.t.sol:CascadraTest
+[PASS] test_sixMarketReactionsFitOmniGasBudget() (gas: 1537724)
+Logs:
+  Origin reaction gas: 577047
+  B acknowledgement reaction gas: 222124
+  D acknowledgement reaction gas: 52120
+  C acknowledgement reaction gas: 222108
+  F acknowledgement reaction gas: 53385
+
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 8.10ms (4.54ms CPU time)
+
+Ran 1 test suite in 16.03ms (8.10ms CPU time): 1 tests passed, 0 failed, 0 skipped (1 total tests)

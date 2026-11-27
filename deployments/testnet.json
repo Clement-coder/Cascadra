@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "status": "not-deployed",
+  "note": "Null entries are intentional. Fill with real addresses after deployment. See docs/DEPLOYMENT.md.",
+  "reactive": {
+    "chainId": 5318007,
+    "address": null,
+    "registry": null,
+    "deploymentBlock": null
+  },
+  "markets": {
+    "ADAPTER": {
+      "role": "origin",
+      "description": "RiskAdapter — translates real protocol state into RiskDetected events",
+      "chainId": 84532,
+      "address": null,
+      "receiver": null
+    },
+    "GUARDIAN_VAULT": {
+      "role": "tier1",
+      "description": "GuardianVault — personal protection vault (Tier 1)",
+      "chainId": 84532,
+      "address": null,
+      "receiver": null
+    },
+    "GOVERNANCE_ESCALATOR": {
+      "role": "tier2",
+      "description": "GovernanceEscalator — community timelock proposals (Tier 2)",
+      "chainId": 1301,
+      "address": null,
+      "receiver": null
+    }
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "generatedAt": "2026-11-24T18:44:31.043Z",
+  "source": "Executed local deterministic model",
+  "comparisonUniverse": "All six registered markets, including the unprotected origin in Cascadra",
+  "scale": "1e18",
+  "graph": [
+    {
+      "source": "A",
+      "destination": "B",
+      "kind": "Collateral",
+      "weight": 90,
+      "sensitivity": 90,
+      "enabled": true
+    },
+    {
+      "source": "B",
+      "destination": "C",
+      "kind": "Liquidity",
+      "weight": 80,
+      "sensitivity": 90,
+      "enabled": true
+    },
+    {
+      "source": "A",
+      "destination": "D",
+      "kind": "Oracle",
+      "weight": 40,
+      "sensitivity": 80,
+      "enabled": true
+    },
+    {
+      "source": "C",
+      "destination": "F",
+      "kind": "Secondary market",
+      "weight": 70,
+      "sensitivity": 80,
+      "enabled": true
+    }
+  ],
+  "assumptions": {
+    "exposureThreshold": 0.25,
+    "effectivenessByAction": [
+      0,
+      0.35,
+      0.65,
+      0.35,
+      0.6,
+      0.9
+    ],
+    "calibrated": false
+  },
+  "onChainMeasurements": {
+    "trials": 0,
+    "medianLatencyMs": null,
+    "p95LatencyMs": null,
+    "reactiveCost": null,
+    "destinationCost": null
+  },
+  "scenarios": [
+    {
+      "severity": 30,
+      "results": [
+        {
+          "strategy": "Blanket",
+          "interventions": 6,
+          "unnecessary": 5,
+          "coverage": 1,
+          "efficiency": 0.16666666666666663,
+          "weightedReduction": 0.9,
+          "residualRisk": 0.09119375999999998
+        },
+        {
+          "strategy": "Threshold",
+          "interventions": 1,
+          "unnecessary": 0,
+          "coverage": 1,
+          "efficiency": 1,
+          "weightedReduction": 0.11513945691020966,
+          "residualRisk": 0.8069375999999999
+        },
+        {
+          "strategy": "Cascadra",
+          "interventions": 0,
+          "unnecessary": 0,
+          "coverage": 0,
+          "efficiency": null,
+          "weightedReduction": 0,
+          "residualRisk": 0.9119375999999999
+        }
+      ],
+      "verifiedDestinations": [
+        "B",
+        "D",
+        "C",
+        "F"
+      ],
+      "eventCount": 14
+    },
+    {
+      "severity": 60,
+      "results": [
+        {
+          "strategy": "Blanket",
+          "interventions": 6,
+          "unnecessary": 3,
+          "coverage": 1,
+          "efficiency": 0.5,
+          "weightedReduction": 0.9,
+          "residualRisk": 0.18238751999999997
+        },
+        {
+          "strategy": "Threshold",
+          "interventions": 3,
+          "unnecessary": 0,
+          "coverage": 1,
+          "efficiency": 1,
+          "weightedReduction": 0.2755517482775136,
+          "residualRisk": 1.3213032
+        },
+        {
+          "strategy": "Cascadra",
+          "interventions": 2,
+          "unnecessary": 0,
+          "coverage": 0.5821494233662043,
+          "efficiency": 1,
+          "weightedReduction": 0.16041229136730395,
+          "residualRisk": 1.5313032
+        }
+      ],
+      "verifiedDestinations": [
+        "B",
+        "D",
+        "C",
+        "F"
+      ],
+      "eventCount": 14
+    },
+    {
+      "severity": 90,
+      "results": [
+        {
+          "strategy": "Blanket",
+          "interventions": 6,
+          "unnecessary": 1,
+          "coverage": 1,
+          "efficiency": 0.8333333333333334,
+          "weightedReduction": 0.9,
+          "residualRisk": 0.2735812799999999
+        },
+        {
+          "strategy": "Threshold",
+          "interventions": 5,
+          "unnecessary": 0,
+          "coverage": 1,
+          "efficiency": 1,
+          "weightedReduction": 0.34999999999999987,
+          "residualRisk": 1.77827832
+        },
+        {
+          "strategy": "Cascadra",
+          "interventions": 4,
+          "unnecessary": 0,
+          "coverage": 0.6710301231136869,
+          "efficiency": 1,
+          "weightedReduction": 0.3890816213740941,
+          "residualRisk": 1.6713583199999997
+        }
+      ],
+      "verifiedDestinations": [
+        "B",
+        "D",
+        "C",
+        "F"
+      ],
+      "eventCount": 14
+    },
+    {
+      "severity": 100,
+      "results": [
+        {
+          "strategy": "Blanket",
+          "interventions": 6,
+          "unnecessary": 1,
+          "coverage": 1,
+          "efficiency": 0.8333333333333334,
+          "weightedReduction": 0.9,
+          "residualRisk": 0.30397919999999995
+        },
+        {
+          "strategy": "Threshold",
+          "interventions": 5,
+          "unnecessary": 0,
+          "coverage": 1,
+          "efficiency": 1,
+          "weightedReduction": 0.35,
+          "residualRisk": 1.9758648
+        },
+        {
+          "strategy": "Cascadra",
+          "interventions": 4,
+          "unnecessary": 0,
+          "coverage": 0.6710301231136867,
+          "efficiency": 1,
+          "weightedReduction": 0.4556980214435724,
+          "residualRisk": 1.6545648000000002
+        }
+      ],
+      "verifiedDestinations": [
+        "B",
+        "D",
+        "C",
+        "F"
+      ],
+      "eventCount": 14
+    }
+  ]
+}

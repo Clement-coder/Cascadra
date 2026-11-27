@@ -1,0 +1,49 @@
+{
+  "name": "cascadra",
+  "version": "1.0.0",
+  "description": "Cascadra \u2014 Verified Cross-Chain Risk Containment Network",
+  "scripts": {
+    "dev": "next dev web --hostname 127.0.0.1",
+    "build": "next build web",
+    "typecheck": "tsc -p web/tsconfig.json --noEmit",
+    "test": "tsx --test tests/simulation.test.ts",
+    "test:contracts": "cd contracts && forge test",
+    "test:e2e": "playwright test",
+    "contracts:build": "cd contracts && forge build",
+    "abi": "node scripts/export-abi.mjs",
+    "benchmark": "tsx scripts/benchmark.ts",
+    "check": "npm run test && npm run typecheck && npm run test:contracts && npm run build",
+    "format": "prettier --write web/app web/components web/lib scripts/*.mjs scripts/*.ts tests playwright.config.ts package.json",
+    "start": "python3 -m http.server 3000 --bind 127.0.0.1 --directory web/out",
+    "predev": "node scripts/prepare-web.mjs",
+    "prebuild": "node scripts/prepare-web.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tanstack/react-query": "^5.108.4",
+    "lucide-react": "^1.79.0",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "viem": "^2.58.6",
+    "wagmi": "^3.7.11"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
+}
