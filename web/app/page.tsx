@@ -431,18 +431,26 @@ function LiveNetwork() {
   async function trigger() {
     setError("");
     try {
-      if (!connection.address || !deployments.markets.A.address)
+      if (!connection.address || !deployments.markets.ADAPTER.address)
         throw new Error(
-          "Connect the market owner wallet and configure Market A first.",
+          "Connect the owner wallet and configure the RiskAdapter address first.",
         );
       if (connection.chainId !== 84532)
         await switchChain.mutateAsync({ chainId: 84532 });
       const hash = await write.mutateAsync({
         chainId: 84532,
-        address: deployments.markets.A.address,
-        abi: cascadraMarketAbi,
-        functionName: "triggerRiskEvent",
-        args: [0, parseUnits("0.9", 18)],
+        address: deployments.markets.ADAPTER.address,
+        abi: [
+          {
+            type: "function" as const,
+            name: "reportRisk",
+            stateMutability: "nonpayable" as const,
+            inputs: [{ name: "score", type: "uint256" }],
+            outputs: [],
+          },
+        ],
+        functionName: "reportRisk",
+        args: [parseUnits("0.9", 18)],
       });
       setTx(hash);
     } catch (e) {
@@ -758,7 +766,7 @@ function LiveNetwork() {
           onClick={trigger}
           disabled={
             !configured ||
-            !deployments.markets.A.address ||
+            !deployments.markets.ADAPTER.address ||
             !connection.isConnected ||
             write.isPending ||
             switchChain.isPending
@@ -891,7 +899,7 @@ export default function Dashboard() {
     setAutorun(false);
   };
   const viewDescriptions: Record<View, string> = {
-    Overview: "Market exposure and containment activity.",
+    Overview: "Cross-chain risk signals, Tier 1 vault protection and Tier 2 governance escalation.",
     Dependencies: "Registered relationships and propagation parameters.",
     Incidents: "Origin events, requested actions and destination receipts.",
     Evaluation: "Compare response policies under the same model inputs.",
@@ -908,12 +916,12 @@ export default function Dashboard() {
             <Logo />
           </span>
           <span>Cascadra</span>
-          <span className="version-label">v1</span>
+          <span className="version-label">v2</span>
         </a>
         <div className="workspace-label">
           <span className="workspace-monogram">C</span>
           <div>
-            <strong>Risk operations</strong>
+            <strong>Position Guardian</strong>
             <span>Development workspace</span>
           </div>
         </div>
@@ -1094,6 +1102,36 @@ export default function Dashboard() {
                             : "selected incident"}
                         </small>
                       </strong>
+                    </div>
+                  </section>
+                  <section className="panel tier-legend" aria-label="Severity tiers">
+                    <div className="panel-heading">
+                      <div className="section-title">
+                        <h2>Response tiers</h2>
+                        <span className="count">by propagated risk score</span>
+                      </div>
+                    </div>
+                    <div className="tier-grid">
+                      <div className="tier-row tier-monitor">
+                        <span className="tier-range">0 – 24%</span>
+                        <span className="tier-label">Monitor</span>
+                        <span className="tier-desc">Acknowledged · no vault change</span>
+                      </div>
+                      <div className="tier-row tier-moderate">
+                        <span className="tier-range">25 – 49%</span>
+                        <span className="tier-label">Tier 1 — Restrict</span>
+                        <span className="tier-desc">Guardian Vault locks withdrawals</span>
+                      </div>
+                      <div className="tier-row tier-high">
+                        <span className="tier-range">50 – 74%</span>
+                        <span className="tier-label">Tier 1 + Tier 2</span>
+                        <span className="tier-desc">Vault cap halved · Governance proposal queued</span>
+                      </div>
+                      <div className="tier-row tier-emergency">
+                        <span className="tier-range">75 – 100%</span>
+                        <span className="tier-label">Emergency</span>
+                        <span className="tier-desc">Vault drained to owner · Emergency proposal queued (1 h timelock)</span>
+                      </div>
                     </div>
                   </section>
                   <section className="panel map-panel">
@@ -1381,8 +1419,8 @@ export default function Dashboard() {
           )}
           <footer className="page-footer">
             <span>
-              Cascadra<span className="footer-separator">/</span>Risk
-              containment network
+              Cascadra<span className="footer-separator">/</span>Position
+              Guardian · Community Escalation
             </span>
             <span>
               Model scores are uncalibrated. Testnet execution remains

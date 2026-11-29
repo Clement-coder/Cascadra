@@ -2297,3 +2297,41 @@ th,
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
+
+/* ── Tier legend ─────────────────────────────────────────────────────────── */
+.tier-legend { margin-bottom: 22px; }
+.tier-grid {
+  display: grid;
+  grid-template-columns: 7rem 11rem 1fr;
+  gap: 0;
+}
+.tier-row {
+  display: contents;
+}
+.tier-row > span {
+  padding: 8px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.tier-row:last-child > span { border-bottom: 0; }
+.tier-range {
+  font-variant-numeric: tabular-nums;
+  color: #a2afc1;
+}
+.tier-label { font-weight: 600; }
+.tier-desc  { color: #a2afc1; }
+.tier-monitor  .tier-label { color: #6eb8f7; }
+.tier-moderate .tier-label { color: #f7c948; }
+.tier-high     .tier-label { color: #f77f48; }
+.tier-emergency .tier-label { color: #f74848; }
+@media (max-width: 600px) {
+  .tier-grid {
+    grid-template-columns: 1fr;
+  }
+  .tier-row > span {
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+  .tier-row { display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .tier-row:last-child { border-bottom: 0; }
+}

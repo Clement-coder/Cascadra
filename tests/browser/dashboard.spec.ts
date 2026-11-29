@@ -116,13 +116,13 @@ test("market search and network filtering select actual registry rows", async ({
   await page.goto("/");
   const rows = page.locator(".market-table tbody tr");
   await expect(rows).toHaveCount(6);
-  await page.getByLabel("Search markets").fill("bastion");
+  await page.getByLabel("Search markets").fill("guardian");
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText("Bastion lending");
+  await expect(rows.first()).toContainText("Guardian Vault");
   await page.getByLabel("Filter markets by network").selectOption("Unichain");
   await expect(rows).toHaveCount(0);
   await page.getByRole("button", { name: "Clear market search" }).click();
   await expect(rows).toHaveCount(3);
   await page.getByRole("button", { name: "View details for Market C" }).click();
-  await expect(page.locator(".inspector h3")).toHaveText("Current liquidity");
+  await expect(page.locator(".inspector h3")).toHaveText("Governance Escalator");
 });

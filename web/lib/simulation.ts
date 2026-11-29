@@ -1,4 +1,4 @@
-/** Deterministic browser demonstration of Cascadra v1. Never submits transactions. */
+/** Deterministic browser demonstration of Cascadra v2. Never submits transactions. */
 export const SCALE = 10n ** 18n;
 export const ACTIONS = [
   "Monitor",
@@ -30,39 +30,39 @@ export type Edge = {
 export const MARKETS: Market[] = [
   {
     id: "A",
-    name: "Anchor collateral",
-    asset: "cUSD",
+    name: "RiskAdapter",
+    asset: "Aave utilization",
     chain: "Base Sepolia",
-    role: "Origin market",
+    role: "Origin trigger",
     supported: 63,
   },
   {
     id: "B",
-    name: "Bastion lending",
-    asset: "cUSD / ETH",
+    name: "Guardian Vault",
+    asset: "ETH (personal vault)",
     chain: "Base Sepolia",
-    role: "Collateral dependency",
+    role: "Tier 1 — personal protection",
     supported: 63,
   },
   {
     id: "C",
-    name: "Current liquidity",
-    asset: "ETH / USDC",
+    name: "Governance Escalator",
+    asset: "Community timelock",
     chain: "Unichain Sepolia",
-    role: "Liquidity dependency",
+    role: "Tier 2 — community escalation",
     supported: 63,
   },
   {
     id: "D",
-    name: "Delta oracle",
-    asset: "cUSD / USD",
+    name: "Secondary vault",
+    asset: "USDC",
     chain: "Unichain Sepolia",
     role: "Oracle dependency",
     supported: 63,
   },
   {
     id: "E",
-    name: "Evergreen vault",
+    name: "Unrelated market",
     asset: "USDC",
     chain: "Base Sepolia",
     role: "Unrelated control",
@@ -70,10 +70,10 @@ export const MARKETS: Market[] = [
   },
   {
     id: "F",
-    name: "Flux derivatives",
-    asset: "LP / USDC",
+    name: "Downstream escalator",
+    asset: "Community timelock",
     chain: "Unichain Sepolia",
-    role: "Secondary exposure",
+    role: "Secondary escalation",
     supported: 63,
   },
 ];
@@ -342,7 +342,7 @@ export function startIncident(
     now,
     "RiskDetected",
     "A",
-    `Simulated collateral depeg, ${severity}% origin risk.`,
+    `RiskAdapter: protocol utilization at ${severity}% — risk signal emitted.`,
     "danger",
   );
   advance(incident, now);

@@ -13,9 +13,9 @@ import {
 import { baseSepolia, unichainSepolia } from "viem/chains";
 import manifest from "../../deployments/testnet.json";
 import { cascadraReactiveAbi } from "./abi";
-import type { MarketId } from "./simulation";
 
 // Static, public deployment addresses only. Private keys must never enter this file or NEXT_PUBLIC_*.
+export type MarketKey = "ADAPTER" | "GUARDIAN_VAULT" | "GOVERNANCE_ESCALATOR";
 export const deployments = manifest as unknown as {
   status: string;
   reactive: {
@@ -25,8 +25,8 @@ export const deployments = manifest as unknown as {
     deploymentBlock: number | null;
   };
   markets: Record<
-    MarketId,
-    { chainId: number; address: Address | null; receiver: Address | null }
+    MarketKey,
+    { role: string; description: string; chainId: number; address: Address | null; receiver: Address | null }
   >;
 };
 export const lasna = defineChain({
@@ -49,7 +49,7 @@ const clients = {
     transport: http(process.env.NEXT_PUBLIC_REACTIVE_RPC),
   }),
 };
-export const marketKey = (id: MarketId) =>
+export const marketKey = (id: MarketKey) =>
   keccak256(stringToHex(`MARKET_${id}`));
 export const explorer = (chainId: number) =>
   chainId === 84532
