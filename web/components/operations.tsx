@@ -135,7 +135,7 @@ export function DependencyMap({
                 ? `M ${s.x + 188} ${s.y + 52} H ${d.x - 8}`
                 : `M ${s.x + 94} ${s.y + 104} V ${d.y + 44} Q ${s.x + 94} ${d.y + 52} ${s.x + 102} ${d.y + 52} H ${d.x - 8}`;
               const labelX = horizontal ? (s.x + 188 + d.x) / 2 : s.x + 94;
-              const labelY = horizontal ? s.y + 30 : d.y + 21;
+              const labelY = horizontal ? s.y + 24 : d.y + 14;
               return (
                 <g
                   key={`${edge.source}-${edge.destination}`}
@@ -172,7 +172,7 @@ export function DependencyMap({
             >
               <div className="node-heading">
                 <span className="market-token">{market.id}</span>
-                <strong>{market.name.split(" ")[0]}</strong>
+                <strong>{market.name}</strong>
                 <span
                   className={`node-network ${market.chain.startsWith("Base") ? "base" : "unichain"}`}
                   title={market.chain}
@@ -221,7 +221,7 @@ export function MarketInspector({
       </div>
       <h3>{market.name}</h3>
       <div className="inspector-subtitle">
-        {market.asset}
+        <span className="market-role">{market.role}</span>
         <Status tone={status.tone}>{status.label}</Status>
       </div>
       <div className="exposure-value">

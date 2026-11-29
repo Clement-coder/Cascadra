@@ -49,7 +49,7 @@ export const MARKETS: Market[] = [
     name: "Governance Escalator",
     asset: "Community timelock",
     chain: "Unichain Sepolia",
-    role: "Tier 2 — community escalation",
+    role: "Tier 2 — governance",
     supported: 63,
   },
   {
