@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -11,6 +11,8 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { Donut, Meter } from "@/components/charts";
+import { CountText } from "@/components/motion";
 import {
   ACTIONS,
   MARKETS,
@@ -74,7 +76,7 @@ function marketStatus(incident: SimIncident | undefined, market: MarketId) {
   return { label: "Ready", tone: "neutral" };
 }
 
-const POS: Record<MarketId, { x: number; y: number }> = {
+export const POS: Record<MarketId, { x: number; y: number }> = {
   A: { x: 28, y: 62 },
   B: { x: 278, y: 62 },
   C: { x: 528, y: 62 },
@@ -83,7 +85,174 @@ const POS: Record<MarketId, { x: number; y: number }> = {
   E: { x: 628, y: 238 },
 };
 
-export function DependencyMap({
+/** Edge path in stage pixels (layout units are a 1000 × 400 grid). */
+function edgeGeometry(edge: Edge, w = 1000, h = 400) {
+  const s = POS[edge.source],
+    d = POS[edge.destination];
+  const X = (x: number) => ((x * w) / 1000).toFixed(1),
+    Y = (y: number) => ((y * h) / 400).toFixed(1);
+  const horizontal = s.y === d.y;
+  const path = horizontal
+    ? `M ${X(s.x + 188)} ${Y(s.y + 52)} H ${X(d.x - 6)}`
+    : `M ${X(s.x + 94)} ${Y(s.y + 104)} V ${Y(d.y + 40)} Q ${X(s.x + 94)} ${Y(d.y + 52)} ${X(s.x + 106)} ${Y(d.y + 52)} H ${X(d.x - 6)}`;
+  const labelX = horizontal ? (s.x + 188 + d.x) / 2 : s.x + 94;
+  const labelY = horizontal ? s.y + 52 : (s.y + 104 + d.y + 52) / 2;
+  return { path, labelX, labelY };
+}
+
+/** The same route as edgeGeometry's path, as straight waypoints in px. */
+function edgeRoute(edge: Edge, w: number, h: number) {
+  const s = POS[edge.source],
+    d = POS[edge.destination];
+  const pts: [number, number][] =
+    s.y === d.y
+      ? [
+          [s.x + 188, s.y + 52],
+          [d.x - 6, d.y + 52],
+        ]
+      : [
+          [s.x + 94, s.y + 104],
+          [s.x + 94, d.y + 52],
+          [d.x - 6, d.y + 52],
+        ];
+  return pts.map(([x, y]) => [(x * w) / 1000, (y * h) / 400] as const);
+}
+
+/**
+ * A pulse travelling along a wire. Animated with transform only, so it runs
+ * on the compositor and never repaints the page.
+ */
+function WirePulse({
+  route,
+  duration,
+  delay,
+}: {
+  route: (readonly [number, number])[];
+  duration: number;
+  delay: number;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const key = route.flat().join(",");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const seg = route
+      .slice(1)
+      .map((p, i) => Math.hypot(p[0] - route[i][0], p[1] - route[i][1]));
+    const total = seg.reduce((a, b) => a + b, 0) || 1;
+    let run = 0;
+    const frames: Keyframe[] = route.map((p, i) => {
+      if (i) run += seg[i - 1];
+      return {
+        transform: `translate3d(${p[0]}px, ${p[1]}px, 0)`,
+        offset: run / total,
+      };
+    });
+    frames[0].opacity = 0;
+    frames.splice(1, 0, {
+      transform: frames[0].transform,
+      offset: 0.0001,
+      opacity: 1,
+    });
+    frames[frames.length - 1].opacity = 1;
+    frames.push({ ...frames[frames.length - 1], opacity: 0, offset: 1 });
+    frames[frames.length - 2].offset = 0.96;
+    const anim = el.animate(frames, {
+      duration,
+      delay,
+      iterations: Infinity,
+      easing: "cubic-bezier(0.45, 0, 0.55, 1)",
+    });
+    return () => anim.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, duration, delay]);
+  return <i ref={ref} className="wire-pulse" aria-hidden="true" />;
+}
+
+/* Power-on choreography: the origin boots, then each wire draws out of its
+   source and the market it feeds switches on as the wire arrives. */
+const BOOT = 160,
+  STEP = 560,
+  WIRE = 360;
+function cascadeDepth(edges: Edge[]) {
+  const depth: Partial<Record<MarketId, number>> = { A: 0 };
+  const queue: MarketId[] = ["A"];
+  while (queue.length) {
+    const from = queue.shift()!;
+    for (const e of edges)
+      if (e.source === from && depth[e.destination] === undefined) {
+        depth[e.destination] = depth[from]! + 1;
+        queue.push(e.destination);
+      }
+  }
+  const last = Math.max(...Object.values(depth).map(Number)) + 1;
+  return (m: MarketId) => depth[m] ?? last;
+}
+const nodeDelay = (d: number) => BOOT + d * STEP;
+const ms = (n: number) => `${Math.round(n)}ms`;
+
+function useStageBoot() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [phase, setPhase] = useState<"armed" | "powered" | "live">("armed");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPhase("live");
+      return () => ro.disconnect();
+    }
+    let timer = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        timer = window.setTimeout(() => setPhase("powered"), 180);
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => {
+      ro.disconnect();
+      io.disconnect();
+      clearTimeout(timer);
+    };
+  }, []);
+  return { ref, size, phase, setPhase };
+}
+
+function edgeState(edge: Edge, incident?: SimIncident) {
+  const action = latest(incident, edge.destination);
+  if (
+    incident?.completed.includes(edge.source) &&
+    incident?.completed.includes(edge.destination)
+  )
+    return "confirmed";
+  if (action?.status === "failed" || action?.status === "expired")
+    return "failed";
+  if (
+    action?.status === "pending" ||
+    action?.status === "awaiting acknowledgement"
+  )
+    return "pending";
+  return "";
+}
+
+export function DependencyMap(props: {
+  edges: Edge[];
+  incident?: SimIncident;
+  selected: MarketId;
+  onSelect: (market: MarketId) => void;
+}) {
+  // A new incident replays the cascade from the origin.
+  return <DependencyStage key={props.incident?.id ?? "idle"} {...props} />;
+}
+
+function DependencyStage({
   edges,
   incident,
   selected,
@@ -94,80 +263,131 @@ export function DependencyMap({
   selected: MarketId;
   onSelect: (market: MarketId) => void;
 }) {
+  const enabled = edges.filter((edge) => edge.enabled);
+  const depthOf = cascadeDepth(enabled);
+  const { ref, size, phase, setPhase } = useStageBoot();
+  const finalDelay =
+    nodeDelay(Math.max(...MARKETS.map((m) => depthOf(m.id)))) + 900;
+  useEffect(() => {
+    if (phase !== "powered") return;
+    const t = window.setTimeout(() => setPhase("live"), finalDelay);
+    return () => clearTimeout(t);
+  }, [phase, finalDelay, setPhase]);
+  const { w, h } = size;
+  const origin = POS.A;
   return (
     <div className="graph-scroll">
-      <div className="graph-stage">
-        <svg
-          className="graph-lines"
-          viewBox="0 0 1000 400"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <marker
-              id="dependency-end"
-              viewBox="0 0 8 8"
-              refX="7"
-              refY="4"
-              markerWidth="5"
-              markerHeight="5"
-              orient="auto"
-            >
-              <path d="M0 0 8 4 0 8" fill="none" stroke="context-stroke" />
-            </marker>
-          </defs>
-          {edges
-            .filter((edge) => edge.enabled)
-            .map((edge) => {
-              const s = POS[edge.source],
-                d = POS[edge.destination];
-              const verified =
-                incident?.completed.includes(edge.source) &&
-                incident?.completed.includes(edge.destination);
-              const action = latest(incident, edge.destination);
-              const failed =
-                action?.status === "failed" || action?.status === "expired";
-              const pending =
-                action?.status === "pending" ||
-                action?.status === "awaiting acknowledgement";
-              const horizontal = s.y === d.y;
-              const path = horizontal
-                ? `M ${s.x + 188} ${s.y + 52} H ${d.x - 8}`
-                : `M ${s.x + 94} ${s.y + 104} V ${d.y + 44} Q ${s.x + 94} ${d.y + 52} ${s.x + 102} ${d.y + 52} H ${d.x - 8}`;
-              const labelX = horizontal ? (s.x + 188 + d.x) / 2 : s.x + 94;
-              const labelY = horizontal ? s.y + 24 : d.y + 14;
+      <div ref={ref} className={`graph-stage ${phase}`}>
+        <i className="graph-scan" aria-hidden="true" />
+        {incident && w > 0 && (
+          <div
+            className="graph-shock"
+            aria-hidden="true"
+            style={{
+              left: ((origin.x + 94) * w) / 1000,
+              top: ((origin.y + 52) * h) / 400,
+            }}
+          >
+            {[0, 1].map((k) => (
+              <i key={k} style={{ animationDelay: ms(BOOT + k * 260) }} />
+            ))}
+          </div>
+        )}
+        {phase === "live" &&
+          w > 0 &&
+          enabled.map((edge, index) => {
+            const state = edgeState(edge, incident);
+            if (state === "failed") return null;
+            return (
+              <span
+                key={`pulse-${edge.source}${edge.destination}`}
+                className={`edge-pulse ${state}`}
+              >
+                <WirePulse
+                  route={edgeRoute(edge, w, h)}
+                  duration={state === "pending" ? 1400 : 2800}
+                  delay={index * 450}
+                />
+              </span>
+            );
+          })}
+        {w > 0 && (
+          <svg
+            className="graph-lines"
+            viewBox={`0 0 ${w} ${h}`}
+            width={w}
+            height={h}
+            aria-hidden="true"
+          >
+            {enabled.map((edge) => {
+              const { path } = edgeGeometry(edge, w, h);
+              const state = edgeState(edge, incident);
+              const id = `wire-${edge.source}${edge.destination}`;
+              const start = nodeDelay(depthOf(edge.source)) + 240;
+              const timing = {
+                "--d": ms(start),
+                "--wire": ms(WIRE + (edge.source === "A" ? 0 : 60)),
+              } as React.CSSProperties;
               return (
                 <g
                   key={`${edge.source}-${edge.destination}`}
-                  className={`edge ${verified ? "confirmed" : failed ? "failed" : pending ? "pending" : ""}`}
+                  className={`edge ${state}`}
+                  style={timing}
                 >
-                  <path d={path} markerEnd="url(#dependency-end)" />
-                  <rect
-                    x={labelX - 24}
-                    y={labelY - 13}
-                    width="48"
-                    height="22"
-                    rx="3"
-                  />
-                  <text x={labelX} y={labelY + 2} textAnchor="middle">
-                    {((edge.weight * edge.sensitivity) / 10_000).toFixed(2)}
-                  </text>
+                  <mask
+                    id={id}
+                    maskUnits="userSpaceOnUse"
+                    x={0}
+                    y={0}
+                    width={w}
+                    height={h}
+                  >
+                    <path className="wire-reveal" d={path} pathLength={1} />
+                  </mask>
+                  <path className="wire" d={path} mask={`url(#${id})`} />
+                  <path className="wire-head" d={path} pathLength={1} />
                 </g>
               );
             })}
-        </svg>
+          </svg>
+        )}
+        {enabled.map((edge) => {
+          const { labelX, labelY } = edgeGeometry(edge);
+          const state = edgeState(edge, incident);
+          return (
+            <span
+              key={`label-${edge.source}-${edge.destination}`}
+              className={`edge-label ${state}`}
+              style={
+                {
+                  left: `${labelX / 10}%`,
+                  top: `${labelY / 4}%`,
+                  "--d": ms(nodeDelay(depthOf(edge.source)) + 240 + WIRE * 0.6),
+                } as React.CSSProperties
+              }
+              title={`${edge.kind} · weight ${edge.weight}% × sensitivity ${edge.sensitivity}%`}
+            >
+              {((edge.weight * edge.sensitivity) / 10_000).toFixed(2)}
+            </span>
+          );
+        })}
         {MARKETS.map((market) => {
           const status = marketStatus(incident, market.id);
+          const risk = riskNumber(incident?.risks[market.id]);
+          const delay = nodeDelay(depthOf(market.id));
           return (
             <button
               key={market.id}
               aria-label={`Inspect Market ${market.id}`}
               aria-pressed={selected === market.id}
               className={`graph-node ${status.tone} ${selected === market.id ? "selected" : ""} ${market.id !== "A" && !edges.some((e) => e.enabled && e.destination === market.id) ? "independent" : ""}`}
-              style={{
-                left: `${POS[market.id].x / 10}%`,
-                top: `${POS[market.id].y / 4}%`,
-              }}
+              style={
+                {
+                  left: `${POS[market.id].x / 10}%`,
+                  top: `${POS[market.id].y / 4}%`,
+                  "--d": ms(delay),
+                } as React.CSSProperties
+              }
               onClick={() => onSelect(market.id)}
             >
               <div className="node-heading">
@@ -181,8 +401,20 @@ export function DependencyMap({
               <span className="node-asset">{market.asset}</span>
               <div className="node-meta">
                 <span>{status.label}</span>
-                <code>{percent(incident?.risks[market.id])}</code>
+                <code>
+                  {phase === "armed" ? (
+                    percent(incident?.risks[market.id]).replace(/\d/g, "0")
+                  ) : (
+                    <CountText
+                      text={percent(incident?.risks[market.id])}
+                      delay={phase === "powered" ? delay + 120 : 0}
+                    />
+                  )}
+                </code>
               </div>
+              <span className="node-bar" aria-hidden="true">
+                <i style={{ width: `${risk * 100}%` }} />
+              </span>
             </button>
           );
         })}
@@ -428,14 +660,33 @@ export function ResponsePanel({
       </div>
       <div className="response-body">
         <div className="response-progress">
-          <span>Markets completed</span>
-          <strong>
-            {complete}
-            <span> / {total}</span>
-          </strong>
-        </div>
-        <div className="response-track">
-          <i style={{ width: `${total ? (complete / total) * 100 : 0}%` }} />
+          <Donut
+            size={84}
+            thickness={10}
+            total={Math.max(total, 1)}
+            label={`${complete}/${total}`}
+            ariaLabel={`${complete} of ${total} markets completed`}
+            segments={[
+              { label: "Completed", value: complete, tone: "success" },
+              {
+                label: "Awaiting verification",
+                value: pending,
+                tone: "warning",
+              },
+              {
+                label: "Failed / timed out",
+                value: failures.length,
+                tone: "danger",
+              },
+            ]}
+          />
+          <div>
+            <span>Markets completed</span>
+            <strong>
+              {complete}
+              <span> / {total}</span>
+            </strong>
+          </div>
         </div>
         <dl className="response-counts">
           <div>
@@ -597,7 +848,15 @@ export function MarketTable({
                       (m.id === "A" ? "Origin" : "None")}
                   </td>
                   <td className="numeric mono">
-                    {percent(incident?.risks[m.id])}
+                    <span className="risk-cell">
+                      {incident?.risks[m.id] !== undefined && (
+                        <Meter
+                          value={riskNumber(incident.risks[m.id]) * 100}
+                          tone={m.id === "A" ? "origin" : "series"}
+                        />
+                      )}
+                      {percent(incident?.risks[m.id])}
+                    </span>
                   </td>
                   <td className="action-cell">
                     {action ? ACTIONS[action.type] : "—"}
