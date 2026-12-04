@@ -803,6 +803,190 @@ function NetworkSkeleton() {
   );
 }
 
+/* Account pages: same classes as the real views, text kept invisible. */
+function AccountTitle({ title, count }: { title: string; count?: boolean }) {
+  return (
+    <div className="section-title">
+      <h2>
+        <T>{title}</T>
+      </h2>
+      {count && <Sk w={96} h={22} r={6} />}
+    </div>
+  );
+}
+
+function WalletSkeleton() {
+  return (
+    <div className="account-stack" aria-hidden="true">
+      <section className="panel account-card">
+        <div className="account-identity">
+          <Sk w={56} h={56} r={8} />
+          <div>
+            <Line w={190} lh={18} />
+            <Line w={320} lh={20} />
+          </div>
+        </div>
+        <div className="account-actions">
+          <Sk w={132} h={36} r={6} />
+          <Sk w={150} h={36} r={6} />
+          <Sk w={118} h={36} r={6} />
+        </div>
+      </section>
+      <section className="panel">
+        <AccountTitle title="Networks" count />
+        <div className="network-rows">
+          {[0, 1].map((i) => (
+            <div className="network-row" key={i}>
+              <Sk w={10} h={10} r={3} />
+              <div className="network-name">
+                <Line w={120} lh={20} />
+                <Line w={90} lh={16} />
+              </div>
+              <Sk w={90} h={14} />
+              <Sk w={64} h={i ? 36 : 22} r={6} />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function ProfileSkeleton({ count }: { count: number }) {
+  const rows = Math.min(count, 5);
+  return (
+    <div className="account-stack" aria-hidden="true">
+      <section className="panel account-card">
+        <div className="account-identity">
+          <Sk w={72} h={72} r={8} />
+          <div className="profile-name">
+            <Line w={160} lh={30} h={20} />
+            <Line w={320} lh={20} />
+            <Line w={200} lh={18} />
+          </div>
+        </div>
+      </section>
+      <section className="stat-grid">
+        {["Incidents simulated", "Contained", "Open", "Last activity"].map(
+          (label) => (
+            <div className="panel stat" key={label}>
+              <span>
+                <T>{label}</T>
+              </span>
+              <Line w={56} lh={30} h={20} />
+            </div>
+          ),
+        )}
+      </section>
+      <section className="panel">
+        <AccountTitle title="Recent activity" count />
+        {rows ? (
+          <ul className="activity-list">
+            {Array.from({ length: rows }, (_, i) => (
+              <li key={i}>
+                <button tabIndex={-1}>
+                  <Sk w={70} h={12} />
+                  <Sk w={140} h={12} />
+                  <Sk w={74} h={22} r={4} />
+                  <Sk w={120} h={12} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="account-empty">
+            <T>No simulations yet. Run one from the Overview to see it here.</T>
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function SettingRowSk({
+  title,
+  text,
+  control,
+}: {
+  title: string;
+  text: string;
+  control: React.ReactNode;
+}) {
+  return (
+    <div className="setting-row">
+      <div>
+        <strong>
+          <T>{title}</T>
+        </strong>
+        <span>
+          <T>{text}</T>
+        </span>
+      </div>
+      {control}
+    </div>
+  );
+}
+
+function SettingsSkeleton({ count }: { count: number }) {
+  return (
+    <div className="account-stack" aria-hidden="true">
+      <section className="panel settings-section">
+        <AccountTitle title="Appearance" />
+        <SettingRowSk
+          title="Theme"
+          text="Follow your system, or pick light or dark."
+          control={<Sk w={300} h={38} r={8} className="sk-modes" />}
+        />
+        <SettingRowSk
+          title="Accent colour"
+          text="Used for highlights, charts and selection."
+          control={<Sk w={230} h={30} r={6} />}
+        />
+      </section>
+      <section className="panel settings-section">
+        <AccountTitle title="Interface" />
+        <SettingRowSk
+          title="Collapsed sidebar"
+          text="Show the navigation as a compact icon rail on wide screens."
+          control={<Sk w={42} h={24} r={999} />}
+        />
+        <SettingRowSk
+          title="Reduce motion"
+          text="Turn off loading, chart and scroll animations."
+          control={<Sk w={42} h={24} r={999} />}
+        />
+      </section>
+      <section className="panel settings-section">
+        <AccountTitle title="Keyboard shortcuts" />
+        <dl className="shortcut-list">
+          {[
+            "Search",
+            "Collapse or expand the sidebar",
+            "Close a dialog",
+          ].map((t) => (
+            <div key={t}>
+              <dt>
+                <T>{t}</T>
+              </dt>
+              <dd>
+                <Sk w={70} h={20} r={4} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="panel settings-section">
+        <AccountTitle title="Data" />
+        <SettingRowSk
+          title="Simulation history"
+          text={`${count} ${count === 1 ? "incident" : "incidents"} stored in this browser only.`}
+          control={<Sk w={130} h={36} r={6} />}
+        />
+      </section>
+    </div>
+  );
+}
+
 export function ViewSkeleton({
   view,
   incident,
@@ -822,6 +1006,12 @@ export function ViewSkeleton({
         <IncidentsSkeleton incident={incident} count={incidentCount} />
       ) : view === "Evaluation" ? (
         <EvaluationSkeleton />
+      ) : view === "Wallet" ? (
+        <WalletSkeleton />
+      ) : view === "Profile" ? (
+        <ProfileSkeleton count={incidentCount} />
+      ) : view === "Settings" ? (
+        <SettingsSkeleton count={incidentCount} />
       ) : (
         <NetworkSkeleton />
       )}

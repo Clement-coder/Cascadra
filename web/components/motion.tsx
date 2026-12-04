@@ -10,7 +10,8 @@ const useIsoLayoutEffect =
 
 const reduced = () =>
   typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    document.documentElement.dataset.motion === "reduce");
 
 export const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 export const easeOutExpo = (t: number) =>

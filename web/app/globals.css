@@ -4268,6 +4268,7 @@ kbd {
    Landing: one centred hero that fills the screen, no scrolling
    ========================================================================== */
 .landing {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   display: grid;
   place-items: center;
@@ -4276,55 +4277,134 @@ kbd {
   padding: 24px;
   overflow: hidden;
   box-sizing: border-box;
+  isolation: isolate;
 }
 .landing-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 720px;
+  max-width: 760px;
   text-align: center;
 }
-.landing-inner > * {
-  animation: landing-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+/* Brand lockup: the three logo blocks cascade in, then the name rises. */
+.landing-brand {
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }
-.landing-inner > :nth-child(2) {
-  animation-delay: 0.08s;
-}
-.landing-inner > :nth-child(3) {
-  animation-delay: 0.16s;
-}
-.landing-inner > :nth-child(4) {
-  animation-delay: 0.24s;
-}
-.landing-inner > :nth-child(5) {
-  animation-delay: 0.32s;
-}
-.landing-inner > :nth-child(6) {
-  animation-delay: 0.4s;
-}
-@keyframes landing-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-    filter: blur(6px);
-  }
+.landing-mark-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 72px;
 }
 .landing-mark {
-  width: 40px;
-  height: 45px;
+  width: 64px;
+  height: 72px;
+  color: var(--text);
+  overflow: visible;
+}
+.landing-mark path {
+  transform-box: fill-box;
+  animation: block-drop 0.75s var(--ease) both;
+}
+.landing-mark .b1 {
+  animation-delay: 0.1s;
+}
+.landing-mark .b2 {
+  animation-delay: 0.26s;
+}
+.landing-mark .b3 {
+  animation-delay: 0.42s;
+}
+@keyframes block-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(3px);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* Shockwave as the last block lands. */
+.landing-ring {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  border: 1.5px solid var(--text-2);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: ring-out 1.6s 0.72s var(--ease) both;
+}
+.landing-ring + .landing-ring {
+  animation-delay: 0.92s;
+}
+@keyframes ring-out {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(7);
+  }
+}
+.landing-word {
+  display: flex;
+  overflow: hidden;
+  padding: 0.06em 0 0.12em;
+  font-family: var(--display);
+  font-size: 56px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.045em;
   color: var(--text);
 }
+.landing-word span {
+  display: inline-block;
+  animation: letter-rise 0.8s calc(0.5s + var(--i) * 45ms) var(--ease) both;
+}
+@keyframes letter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+}
+
+/* Headline words sharpen in, one after another. */
 .landing h1 {
-  margin-top: 28px;
+  margin-top: 40px;
   font-family: var(--display);
-  font-size: clamp(40px, 7vw, 72px);
+  font-size: clamp(36px, 6.2vw, 68px);
   font-weight: 600;
-  line-height: 1.02;
+  line-height: 1.04;
   letter-spacing: -0.045em;
   text-wrap: balance;
 }
 .landing h1 span {
+  display: inline-block;
+  margin-right: 0.24em;
+  animation: word-in 0.9s calc(0.95s + var(--i) * 75ms) var(--ease) both;
+}
+.landing h1 span:last-child {
+  margin-right: 0;
+}
+.landing h1 .muted {
   color: var(--muted);
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(10px);
+  }
 }
 .landing p {
   max-width: 600px;
@@ -4333,39 +4413,75 @@ kbd {
   font-size: clamp(16px, 2vw, 18px);
   line-height: 1.55;
   text-wrap: pretty;
+  animation: fade-up 0.9s 1.45s var(--ease) both;
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 .button.landing-cta {
   gap: 10px;
-  height: 50px;
+  height: 52px;
   margin-top: 36px;
-  padding: 0 26px;
+  padding: 0 28px;
   border-radius: 8px;
   font-size: 15.5px;
+  animation: cta-in 0.8s 1.65s var(--ease) both;
   transition:
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.2s var(--ease),
     background 0.2s;
+}
+@keyframes cta-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
 }
 .button.landing-cta:hover:not(:disabled) {
   transform: translateY(-1px);
 }
 .button.landing-cta:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
+  transform: scale(0.98);
 }
 .landing-note {
   min-height: 20px;
   margin-top: 16px;
   color: var(--faint);
   font-size: 13px;
+  animation: fade-up 0.8s 1.85s var(--ease) both;
 }
-.landing-note a {
-  color: var(--text-2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-@media (max-height: 560px) {
+@media (max-width: 560px) {
+  .landing-brand {
+    gap: 12px;
+  }
+  .landing-mark-wrap,
+  .landing-mark {
+    width: 46px;
+    height: 52px;
+  }
+  .landing-ring {
+    width: 52px;
+    height: 52px;
+  }
+  .landing-word {
+    font-size: 40px;
+  }
   .landing h1 {
-    margin-top: 14px;
-    font-size: 36px;
+    margin-top: 32px;
+  }
+  .landing-inner {
+    width: 100%;
+  }
+  .button.landing-cta {
+    width: 100%;
+  }
+}
+@media (max-height: 600px) {
+  .landing h1 {
+    margin-top: 22px;
+    font-size: 34px;
   }
   .landing p {
     margin-top: 12px;
@@ -4374,9 +4490,727 @@ kbd {
     margin-top: 22px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .landing-inner > * {
-    animation: none;
+
+/* ==========================================================================
+   Wallet gate
+   ========================================================================== */
+.gate {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  height: 100vh;
+  height: 100dvh;
+  color: var(--muted);
+  font-size: 14px;
+}
+.gate-mark {
+  width: 40px;
+  height: 45px;
+  color: var(--text-2);
+}
+.gate-mark path {
+  animation: gate-pulse 1.2s ease-in-out infinite;
+}
+.gate-mark path:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.gate-mark path:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes gate-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.gate a {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Sidebar: grouped, with a gliding active highlight; collapses to a rail
+   ========================================================================== */
+.app-shell {
+  --sb: 256px;
+  grid-template-columns: var(--sb) minmax(0, 1fr);
+  transition: grid-template-columns 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sidebar {
+  padding: 16px 12px 14px;
+  overflow-x: hidden;
+}
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.sidebar .brand {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+}
+.sidebar .brand .logo {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  color: var(--text);
+}
+.sidebar .brand .logo svg {
+  width: 20px;
+  height: 22px;
+}
+.sidebar .version-label {
+  margin-left: 2px;
+}
+.sidebar-collapse {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.sidebar-collapse:hover {
+  border-color: var(--line-2);
+  background: var(--tint-2);
+  color: var(--text);
+}
+.sidebar-text {
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+.sidebar-nav {
+  position: relative;
+  gap: 18px;
+}
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sidebar .nav-label {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 11px 4px;
+  overflow: hidden;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sidebar-nav button {
+  z-index: 1;
+  height: 38px;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  white-space: nowrap;
+}
+.sidebar-nav button svg {
+  flex-shrink: 0;
+  transition: color 0.2s;
+}
+.sidebar-nav button:hover {
+  background: var(--tint-1);
+}
+.sidebar-nav button.active,
+.sidebar-nav button.active:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+}
+.sidebar-nav button.active::before {
+  content: none;
+}
+.sidebar-nav button.active svg {
+  color: var(--chart);
+}
+/* One highlight that glides between items instead of each item lighting up. */
+.nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  border: 1px solid var(--sel-bd);
+  border-radius: 7px;
+  background: var(--sel-bg);
+  pointer-events: none;
+  transition:
+    transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s;
+}
+.nav-indicator::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--chart);
+}
+.sidebar-bottom {
+  gap: 4px;
+  padding-top: 16px;
+}
+.sidebar-help {
+  height: 38px;
+  padding: 0 11px;
+  gap: 11px;
+  white-space: nowrap;
+}
+.sidebar-help svg {
+  flex-shrink: 0;
+}
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--tint-1);
+  color: var(--text);
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.sidebar-user:hover,
+.sidebar-user.active {
+  border-color: var(--line-3);
+  background: var(--tint-2);
+}
+.sidebar-user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sidebar-user-text strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.sidebar-user-text small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--faint);
+  font-size: 11.5px;
+}
+.sidebar-user-text small i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--tint-2);
+}
+.avatar svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--chart);
+}
+
+/* Collapsed rail (wide screens only; phones keep the slide-in drawer). */
+@media (min-width: 1001px) {
+  :root[data-sidebar="collapsed"] .app-shell {
+    --sb: 68px;
+  }
+  :root[data-sidebar="collapsed"] .sidebar {
+    overflow: visible;
+  }
+  :root[data-sidebar="collapsed"] .sidebar-text {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :root[data-sidebar="collapsed"] .sidebar-head {
+    flex-direction: column;
+    gap: 10px;
+  }
+  :root[data-sidebar="collapsed"] .sidebar .brand {
+    flex: none;
+    padding: 2px 0;
+  }
+  :root[data-sidebar="collapsed"] .sidebar .version-label,
+  :root[data-sidebar="collapsed"] .sidebar .brand-name {
+    display: none;
+  }
+  :root[data-sidebar="collapsed"] .sidebar .nav-label {
+    padding: 0;
+    justify-content: center;
+  }
+  :root[data-sidebar="collapsed"] .sidebar .nav-label::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 1px;
+    background: var(--line-2);
+  }
+  :root[data-sidebar="collapsed"] .sidebar-nav button,
+  :root[data-sidebar="collapsed"] .sidebar-help {
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+  :root[data-sidebar="collapsed"] .sidebar-nav button .sidebar-text,
+  :root[data-sidebar="collapsed"] .sidebar-help .sidebar-text,
+  :root[data-sidebar="collapsed"] .sidebar-user .sidebar-text {
+    position: absolute;
+    width: 0;
+    overflow: hidden;
+  }
+  :root[data-sidebar="collapsed"] .sidebar-nav button b {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    min-width: 0;
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--chart);
+    color: transparent;
+    font-size: 0;
+  }
+  :root[data-sidebar="collapsed"] .sidebar-user {
+    justify-content: center;
+    padding: 6px 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  /* Labels as tooltips while collapsed. */
+  :root[data-sidebar="collapsed"] .sidebar [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    z-index: 60;
+    padding: 5px 9px;
+    border: 1px solid var(--line-2);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-4px, -50%);
+    pointer-events: none;
+    transition:
+      opacity 0.15s,
+      transform 0.15s;
+  }
+  :root[data-sidebar="collapsed"] .sidebar [data-tip]:hover::after,
+  :root[data-sidebar="collapsed"] .sidebar [data-tip]:focus-visible::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  :root[data-sidebar="collapsed"] .sidebar-help,
+  :root[data-sidebar="collapsed"] .sidebar-user {
+    position: relative;
+  }
+}
+@media (max-width: 1000px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+    transition: none;
+  }
+  .sidebar-collapse {
+    display: none;
   }
 }
 
+/* ==========================================================================
+   Account pages: Wallet, Profile, Settings
+   ========================================================================== */
+.account-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.account-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px;
+}
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.account-identity > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.account-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.account-address {
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 14px;
+}
+.account-meta {
+  color: var(--faint);
+  font-size: 13px;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.button.danger {
+  border-color: var(--danger-bd);
+  color: var(--danger-fg);
+}
+.button.danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+}
+.account-stack .panel > .section-title {
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 14px 20px;
+}
+.account-stack .panel > .section-title h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.network-rows {
+  display: flex;
+  flex-direction: column;
+}
+.network-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+.network-row.active {
+  background: var(--tint-1);
+}
+.network-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.network-name strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.network-name code,
+.muted-value {
+  color: var(--faint);
+  font-size: 12px;
+}
+.balance-value {
+  font-family: var(--display);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.balance-value small {
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+}
+.account-error,
+.account-empty {
+  padding: 14px 20px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.account-error {
+  color: var(--danger-fg);
+}
+.profile-name h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.profile-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-edit input {
+  height: 36px;
+  min-width: 0;
+  flex: 1 1 200px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  font-size: 14px;
+}
+.profile-edit input:focus {
+  outline: 2px solid var(--sel);
+  outline-offset: 1px;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+}
+.stat span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.stat strong {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.activity-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.activity-list button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 20px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13.5px;
+  text-align: left;
+}
+.activity-list button:hover {
+  background: var(--tint-1);
+}
+.activity-list time {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+.settings-section .setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+.setting-row:has(> .switch) {
+  flex-wrap: nowrap;
+}
+.setting-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.setting-row strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.setting-row span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.settings-section .appearance-modes {
+  min-width: 300px;
+  margin: 0;
+}
+.settings-section .appearance-modes button {
+  flex-direction: row;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+}
+.settings-section .appearance-accents {
+  display: flex;
+  gap: 10px;
+}
+.settings-section .swatch {
+  width: 30px;
+}
+.section-icon {
+  color: var(--faint);
+}
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 24px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--tint-2);
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+.switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.25s;
+}
+.switch[aria-checked="true"] {
+  border-color: var(--chart);
+  background: var(--chart);
+}
+.switch[aria-checked="true"] i {
+  transform: translateX(18px);
+  background: var(--on-accent);
+}
+.shortcut-list {
+  margin: 0;
+}
+.shortcut-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.shortcut-list dt {
+  color: var(--text-2);
+}
+.shortcut-list dd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--faint);
+  font-size: 12.5px;
+}
+.shortcut-list kbd {
+  padding: 2px 7px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: var(--tint-1);
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+@media (max-width: 900px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .account-card {
+    padding: 18px;
+  }
+  .account-identity {
+    align-items: flex-start;
+  }
+  .network-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 14px 16px;
+  }
+  .network-row .balance-value,
+  .network-row .muted-value {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .network-row > .button,
+  .network-row > .status {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .activity-list button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px 16px;
+  }
+  .activity-list time {
+    grid-column: 1 / -1;
+  }
+  .settings-section .setting-row,
+  .shortcut-list > div {
+    padding: 14px 16px;
+  }
+  .settings-section .appearance-modes {
+    min-width: 0;
+    width: 100%;
+  }
+  .settings-section .sk-modes {
+    width: 100% !important;
+  }
+}
+
+/* ==========================================================================
+   Reduced motion: the system setting or the in-app switch
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .landing-ring {
+    display: none;
+  }
+  .landing *,
+  .gate-mark path {
+    animation: none !important;
+  }
+}
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+}

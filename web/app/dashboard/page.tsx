@@ -78,6 +78,29 @@ import {
   type PaletteItem,
 } from "@/components/command-palette";
 import { ViewSkeleton } from "@/components/skeletons";
+import {
+  ACCOUNT_VIEWS,
+  NAV,
+  Sidebar,
+  sectionOf,
+  useSidebarCollapse,
+  type View,
+} from "@/components/sidebar";
+import {
+  ProfileView,
+  SettingsView,
+  WalletView,
+  chainLabel,
+  useProfile,
+} from "@/components/account";
+import { WalletGateScreen, useWalletGate } from "@/components/wallet-gate";
+import {
+  NO_METAMASK,
+  hasMetaMask,
+  logWalletError,
+  pickConnector,
+  walletErrorMessage,
+} from "@/lib/wallet";
 import { Donut, MiniBars, RiskBars } from "@/components/charts";
 import { HeroArt } from "@/components/hero-art";
 import { CountUp, useInView, useTween } from "@/components/motion";
@@ -85,15 +108,6 @@ import { ScrollEffects, useScrollReveal } from "@/components/scroll-effects";
 import { deployments, explorer, readLiveSnapshot } from "@/lib/live";
 import { cascadraMarketAbi } from "@/lib/abi";
 
-type View =
-  "Overview" | "Dependencies" | "Incidents" | "Evaluation" | "Network setup";
-const NAV = [
-  { title: "Overview", icon: LayoutDashboard },
-  { title: "Dependencies", icon: GitBranch },
-  { title: "Incidents", icon: Activity },
-  { title: "Evaluation", icon: FlaskConical },
-  { title: "Network setup", icon: Settings2 },
-] as const;
 function Logo() {
   return (
     <svg viewBox="0 0 32 36" fill="none" aria-hidden="true">
@@ -567,9 +581,9 @@ function useAppearance() {
   /** Runs `commit` inside a view transition with the diagonal wipe. */
   const wipe = useCallback((commit: () => void, toward: Theme) => {
     const root = document.documentElement;
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const reduced =
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      root.dataset.motion === "reduce";
     // Don't stack transitions; a second toggle just commits immediately.
     if (reduced || !document.startViewTransition || animating.current)
       return commit();
@@ -786,18 +800,16 @@ function WalletButton() {
       disconnect.mutate({});
       return;
     }
-    if (!connectors[0]) {
-      setError(
-        "Install a browser wallet to connect. Simulation works without a wallet.",
-      );
+    const connector = pickConnector(connectors);
+    if (!connector || !hasMetaMask()) {
+      setError(NO_METAMASK);
       return;
     }
     try {
-      await connect.mutateAsync({ connector: connectors[0] });
-    } catch {
-      setError(
-        "Wallet connection was not completed. Check that your browser wallet is installed and unlocked.",
-      );
+      await connect.mutateAsync({ connector });
+    } catch (err) {
+      logWalletError(err);
+      setError(walletErrorMessage(err));
     }
   };
   return (
@@ -1462,7 +1474,7 @@ function LiveNetwork() {
   );
 }
 
-export default function Dashboard() {
+function Dashboard() {
   const [view, setView] = useState<View>("Overview"),
     [mode, setMode] = useState<"simulation" | "testnet">("simulation"),
     [selected, setSelected] = useState<MarketId>("B");
@@ -1495,6 +1507,22 @@ export default function Dashboard() {
     }
   }, []);
   useSearchShortcut(openPalette);
+  const [collapsed, setCollapsed] = useSidebarCollapse();
+  const connection = useConnection();
+  const profile = useProfile(connection.address);
+  const isAccount = ACCOUNT_VIEWS.includes(view);
+  // Ctrl/Cmd+B collapses the sidebar (not while typing).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "b") return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      setCollapsed(document.documentElement.dataset.sidebar !== "collapsed");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setCollapsed]);
   const incident = incidents.find((i) => i.id === incidentId) ?? incidents[0];
   const [switching, setSwitching] = useState(false);
   const firstView = useRef(true);
@@ -1708,76 +1736,27 @@ export default function Dashboard() {
     Incidents: "Origin events, requested actions and destination receipts.",
     Evaluation: "Compare response policies under the same model inputs.",
     "Network setup": "Contract deployments, funding and execution evidence.",
+    Wallet: "Your connected wallet, balances and networks.",
+    Profile: "Your identity and simulation activity in this browser.",
+    Settings: "Appearance, interface and data preferences.",
   };
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
-        <a className="brand" href="/" aria-label="Cascadra home">
-          <span className="logo">
-            <Logo />
-          </span>
-          <span>Cascadra</span>
-          <span className="version-label">v2</span>
-        </a>
-        <div className="workspace-label">
-          <span className="workspace-monogram">C</span>
-          <div>
-            <strong>Position Guardian</strong>
-            <span>Development workspace</span>
-          </div>
-        </div>
-        <div className="nav-label">MONITOR</div>
-        <nav aria-label="Main navigation">
-          {NAV.map((item) => (
-            <button
-              key={item.title}
-              aria-label={item.title}
-              aria-current={view === item.title ? "page" : undefined}
-              className={view === item.title ? "active" : ""}
-              onClick={() => navigate(item.title)}
-            >
-              <item.icon size={16} />
-              <span>{item.title}</span>
-              {item.title === "Incidents" && incidents.length > 0 && (
-                <b>{incidents.length}</b>
-              )}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="environment-summary">
-            <span className="nav-label">CONFIGURED NETWORKS</span>
-            <span>
-              <span className="network-swatch base" />
-              Base Sepolia<code>84532</code>
-            </span>
-            <span>
-              <span className="network-swatch unichain" />
-              Unichain Sepolia<code>1301</code>
-            </span>
-            <span>
-              <span className="network-swatch lasna" />
-              Reactive Lasna<code>5318007</code>
-            </span>
-          </div>
-          <button
-            className="sidebar-help"
-            onClick={() => help.current?.showModal()}
-          >
-            <CircleHelp size={15} />
-            Protocol reference
-          </button>
-          <div className="sidebar-footer">
-            <span>Local development</span>
-            <code>
-              {deployments.reactive.address ? "Configured" : "Not deployed"}
-            </code>
-          </div>
-        </div>
-      </aside>
+      <Sidebar
+        view={view}
+        onNavigate={navigate}
+        incidentCount={incidents.length}
+        open={sidebarOpen}
+        collapsed={collapsed}
+        onToggleCollapsed={() => setCollapsed(!collapsed)}
+        onHelp={() => help.current?.showModal()}
+        address={connection.address}
+        displayName={profile.name}
+        chainName={chainLabel(connection.chainId)}
+      />
       {sidebarOpen && (
         <button
           className="sidebar-backdrop"
@@ -1795,7 +1774,9 @@ export default function Dashboard() {
             >
               <Menu size={19} />
             </button>
-            <span>Risk operations</span>
+            <span>
+              {sectionOf(view) === "Monitor" ? "Risk operations" : sectionOf(view)}
+            </span>
             <span className="breadcrumb-slash">/</span>
             <strong>{view}</strong>
           </div>
@@ -1822,7 +1803,7 @@ export default function Dashboard() {
               <h1>{view === "Network setup" ? "Network setup" : view}</h1>
               <p>{viewDescriptions[view]}</p>
             </div>
-            <div className="heading-actions">
+            <div className="heading-actions" hidden={isAccount}>
               <a
                 className="subtle-link desktop-link"
                 href="/deployment-guide.md"
@@ -1843,7 +1824,7 @@ export default function Dashboard() {
               </button>
             </div>
           </div>
-          <div className="mode-bar">
+          <div className="mode-bar" hidden={isAccount}>
             <div className="mode-tabs" aria-label="Data source">
               <button
                 className={mode === "simulation" ? "active" : ""}
@@ -2248,6 +2229,32 @@ export default function Dashboard() {
                       initialSeverity={incident?.severity ?? 90}
                     />
                   )}
+                  {view === "Wallet" && <WalletView />}
+                  {view === "Profile" && (
+                    <ProfileView
+                      profile={profile}
+                      incidents={incidents}
+                      onOpenIncident={(id) => {
+                        selectIncident(id);
+                        navigate("Incidents");
+                      }}
+                    />
+                  )}
+                  {view === "Settings" && (
+                    <SettingsView
+                      themeMode={themeMode}
+                      accent={accent}
+                      onMode={chooseMode}
+                      onAccent={chooseAccent}
+                      collapsed={collapsed}
+                      onCollapsed={setCollapsed}
+                      incidentCount={incidents.length}
+                      onClearHistory={() => {
+                        setIncidents([]);
+                        setIncidentId("");
+                      }}
+                    />
+                  )}
                 </>
               )}
           </div>
@@ -2306,4 +2313,10 @@ export default function Dashboard() {
       </dialog>
     </div>
   );
+}
+
+/** The dashboard opens only with a connected wallet. */
+export default function DashboardPage() {
+  const ready = useWalletGate();
+  return ready ? <Dashboard /> : <WalletGateScreen />;
 }

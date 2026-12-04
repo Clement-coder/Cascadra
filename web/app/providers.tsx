@@ -6,7 +6,10 @@ import { baseSepolia, unichainSepolia } from "wagmi/chains";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const config = createConfig({
   chains: [baseSepolia, unichainSepolia],
-  connectors: [injected()],
+  // MetaMask only. `target` finds MetaMask even when other extensions also
+  // inject `window.ethereum`; discovery of other wallets is turned off.
+  connectors: [injected({ target: "metaMask" })],
+  multiInjectedProviderDiscovery: false,
   ssr: true,
   transports: { [baseSepolia.id]: http(), [unichainSepolia.id]: http() },
 });

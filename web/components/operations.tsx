@@ -202,7 +202,10 @@ function useStageBoot() {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.dataset.motion === "reduce"
+    ) {
       setPhase("live");
       return () => ro.disconnect();
     }

@@ -1,5 +1,37 @@
 import { test, expect, type Page } from "@playwright/test";
+
+const ACCOUNT = "0x8ba1f109551bD432803012645Ac136ddd64DBA72";
+
+/** A minimal MetaMask provider that is already connected, so the dashboard opens. */
+async function withWallet(page: Page) {
+  await page.addInitScript((account) => {
+    (window as unknown as { ethereum: unknown }).ethereum = {
+      isMetaMask: true,
+      request: async ({ method }: { method: string }) => {
+        if (method === "eth_accounts" || method === "eth_requestAccounts")
+          return [account];
+        if (method === "eth_chainId") return "0x14a34";
+        if (method.endsWith("Permissions"))
+          return [{ parentCapability: "eth_accounts" }];
+        return null;
+      },
+      on() {},
+      removeListener() {},
+    };
+    localStorage.setItem("wagmi.recentConnectorId", '"metaMask"');
+  }, ACCOUNT);
+}
+
+// Every test runs with a connected wallet unless its title says otherwise.
+test.beforeEach(async ({ page }, info) => {
+  if (!info.title.startsWith("without a wallet")) await withWallet(page);
+});
+
 async function navigate(page: Page, name: string) {
+  // The dashboard renders once the wallet gate passes.
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .waitFor({ state: "attached" });
   if (await page.getByRole("button", { name: "Open navigation" }).isVisible())
     await page.getByRole("button", { name: "Open navigation" }).click();
   await page
@@ -127,22 +159,81 @@ test("market search and network filtering select actual registry rows", async ({
   await expect(page.locator(".inspector h3")).toHaveText("Governance Escalator");
 });
 
-test("the initial view is server-rendered, so it works without JavaScript", async ({
+test("without a wallet, the dashboard sends visitors to the landing page", async ({
+  page,
+}) => {
+  await page.goto("/dashboard/");
+  await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
+  await expect(
+    page.getByRole("button", { name: "Connect wallet" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Contain risk before it cascades." }),
+  ).toBeVisible();
+});
+
+test("without a wallet, the landing page renders without JavaScript and fits the screen", async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("/dashboard/");
+  await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Overview", exact: true }),
+    page.getByRole("heading", { name: "Contain risk before it cascades." }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Response tiers" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Dependency topology" }),
-  ).toBeVisible();
+  const scrolls = await page.evaluate(
+    () => document.documentElement.scrollHeight > window.innerHeight,
+  );
+  expect(scrolls).toBe(false);
   await context.close();
+});
+
+test("the sidebar collapses to a rail and remembers it", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) <= 1000, "desktop only");
+  await page.goto("/dashboard/");
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.sidebar))
+    .toBe("collapsed");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+  await page.keyboard.press("Control+b");
+  await expect(
+    page.getByRole("button", { name: "Collapse sidebar" }),
+  ).toBeVisible();
+});
+
+test("wallet, profile and settings pages show the connected account", async ({
+  page,
+}) => {
+  await page.goto("/dashboard/");
+  await navigate(page, "Wallet");
+  await expect(page.getByRole("heading", { name: "Wallet", exact: true })).toBeVisible();
+  await expect(page.locator(".account-address")).toHaveText(ACCOUNT);
+  await expect(page.getByRole("button", { name: "Switch" })).toBeVisible();
+
+  await navigate(page, "Profile");
+  await page.getByRole("button", { name: "Edit display name" }).click();
+  await page.getByLabel("Display name").fill("Ada");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Ada" })).toBeVisible();
+
+  await navigate(page, "Settings");
+  await page.getByRole("switch", { name: /Reduce motion/ }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.motion))
+    .toBe("reduce");
+  await page.reload();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.motion))
+    .toBe("reduce");
+});
+
+test("disconnecting returns to the landing page", async ({ page }) => {
+  await page.goto("/dashboard/");
+  await navigate(page, "Wallet");
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
 });
 
 test("command palette navigation and appearance choices persist", async ({
