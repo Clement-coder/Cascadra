@@ -5,6 +5,11 @@ const names = [
   "CascadraReactive",
   "ProtectionReceiver",
   "DependencyRegistry",
+  "GuardianVault",
+  "GovernanceEscalator",
+  "RiskAdapter",
+  "RiskPoker",
+  "RiskWatcher",
 ];
 mkdirSync("web/lib", { recursive: true });
 const source = names.map((name) => {

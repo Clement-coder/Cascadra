@@ -53,7 +53,9 @@ At 100% origin severity: Guardian Vault score = 0.81 (EmergencyPause — vault d
 
 | Contract | Chain | Responsibility |
 | --- | --- | --- |
-| `RiskAdapter.sol` | Base Sepolia | Translates real protocol state into `RiskDetected` wire events. No protocol permissions needed. |
+| `RiskAdapter.sol` | Base Sepolia | Reads utilization from an Aave V3 reserve (`poke()`, permissionless; nobody can supply the numbers) and emits `RiskDetected` wire events. Owner-only manual reports remain as an override. No protocol permissions needed. |
+| `RiskWatcher.sol` | Lasna | Subscribes to Aave's `ReserveDataUpdated` for the watched reserve and requests a rate-limited callback, so the risk score updates automatically with no bots. |
+| `RiskPoker.sol` | Base Sepolia | Authenticated callback target for `RiskWatcher`; calls `RiskAdapter.poke()` and records, rather than reverts on, a failed read. |
 | `GuardianVault.sol` | Base Sepolia | Personal ETH vault. Applies six calibrated protective actions via authorised receiver. Owner controls recovery. |
 | `GovernanceEscalator.sol` | Unichain Sepolia | Community timelock. Auto-queues proposals on risk detection. Owner can veto; anyone can execute after timelock. |
 | `ProtectionReceiver.sol` | Base/Unichain | Authenticates proxy and Reactive sender; idempotent execution and result acknowledgement. |
@@ -72,7 +74,7 @@ npm ci
 npm run dev
 ```
 
-Open **http://localhost:3000** and choose **Simulate incident**. No wallet required for simulation. Try a successful run, a destination revert, missing receiver funding, and a missing acknowledgement. The dashboard shows both tiers, incident severity, proposal state, and a full execution log.
+Open **http://localhost:3000** and connect MetaMask. Choose **Simulate incident** to try the flow with local data. **Vault** (deposit, withdraw, restrictions, live Aave risk) and **Governance** (proposals, timelock countdowns, execute, veto, set target) work against the deployed contracts, and **Incidents** lists real on-chain incidents below the simulated ones. The dashboard asks you to switch when MetaMask is on an unsupported network. Try a successful run, a destination revert, missing receiver funding, and a missing acknowledgement. The dashboard shows both tiers, incident severity, proposal state, and a full execution log.
 
 The Dependencies screen configures the graph for new simulations; existing incidents retain their snapshots. Simulation history is local to your browser with no server or credentials required.
 
@@ -82,7 +84,8 @@ Foundry and Solidity 0.8.29 required for contracts.
 
 ```bash
 bash scripts/install-contract-deps.sh
-npm run test:contracts   # 80 Foundry tests: 23 original + 57 new (256 fuzz cases)
+npm run test:contracts   # 107 Foundry tests, including fuzz cases
+npm run gas              # gas per function → reports/gas-report.txt
 npm test                 # 11 simulator/model tests
 npm run typecheck
 npm run build
@@ -110,6 +113,9 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the full deployment guide. The 
 3. `DeployGuardianVault` on Base Sepolia — deploys Tier 1 vault and receiver
 4. `DeployGovernanceEscalator` on Unichain Sepolia — deploys Tier 2 escalator and receiver
 5. `ConfigureGraph` on Lasna — registers markets, subscribes, wires edges
+6. `DeployRiskWatcher` (Lasna), `DeployRiskPoker` (Base Sepolia), `ConnectRiskWatcher` (Lasna) — makes the risk score automatic
+
+After live runs, `npm run measure` records real latency and cost per incident in `reports/onchain-measurements.json`.
 
 Deployed addresses live in [deployments/testnet.json](deployments/testnet.json). Null entries are intentional until deployment completes.
 
@@ -139,7 +145,9 @@ Executed validation checks and remaining external evidence are recorded in [docs
 
 ## Limits and trust assumptions
 
-This is experimental software. The dependency graph is manually configured, risk coefficients are uncalibrated, and the independence model does not capture real correlations. The `RiskAdapter` does not read protocol state autonomously — the owner submits scores based on off-chain observations or on-chain queries.
+This is experimental software. The dependency graph is manually configured, propagation coefficients (edge weight and sensitivity) are uncalibrated, and the independence model does not capture real correlations.
+
+The origin score is measured, not entered: with an Aave source configured, `RiskAdapter` computes utilization from the reserve's debt and available liquidity on-chain. Utilization up to `riskFloor` (default 80%, close to Aave's usual optimal usage) scores 0; above it the score rises linearly to 100% at full utilization, when depositors can no longer withdraw. The floor and alert threshold are owner-set and should be tuned per reserve. Automation depends on Reactive Network delivering callbacks and on `RiskWatcher` and `RiskPoker` being funded.
 
 `GuardianVault` protects only assets the owner has deposited into it. `GovernanceEscalator` requires the owner to configure proposal execution targets before the timelock expires. Neither contract holds third-party protocol permissions.
 

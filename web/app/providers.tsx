@@ -11,7 +11,10 @@ const config = createConfig({
   connectors: [injected({ target: "metaMask" })],
   multiInjectedProviderDiscovery: false,
   ssr: true,
-  transports: { [baseSepolia.id]: http(), [unichainSepolia.id]: http() },
+  transports: {
+    [baseSepolia.id]: http(process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC || undefined),
+    [unichainSepolia.id]: http(process.env.NEXT_PUBLIC_UNICHAIN_SEPOLIA_RPC || undefined),
+  },
 });
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(() => new QueryClient());

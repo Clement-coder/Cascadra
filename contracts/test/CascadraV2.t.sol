@@ -469,28 +469,41 @@ contract RiskAdapterTest is Test {
 
     function test_reportUtilizationComputesScore() public {
         // 70% utilization: (100 - 30) / 100 = 0.7e18
+        vm.prank(OWNER);
         adapter.reportUtilization(100 ether, 30 ether);
         assertEq(adapter.currentRisk(), 0.7e18);
     }
 
     function test_reportUtilizationZeroTotalRejected() public {
+        vm.prank(OWNER);
         vm.expectRevert(RiskAdapter.InvalidUtilizationInputs.selector);
         adapter.reportUtilization(0, 0);
     }
 
     function test_reportUtilizationAvailableExceedsTotalRejected() public {
+        vm.prank(OWNER);
         vm.expectRevert(RiskAdapter.InvalidUtilizationInputs.selector);
         adapter.reportUtilization(100 ether, 101 ether);
     }
 
     function test_reportUtilizationZeroScoreRejected() public {
         // 0% utilization produces score = 0
+        vm.prank(OWNER);
         vm.expectRevert(RiskAdapter.InvalidScore.selector);
         adapter.reportUtilization(100 ether, 100 ether);
     }
 
+    function test_reportUtilizationIsOwnerOnly() public {
+        // Anyone could otherwise fake a 100% reading and trigger an emergency.
+        vm.prank(address(0xDEAD));
+        vm.expectRevert();
+        adapter.reportUtilization(100 ether, 0);
+    }
+
     function test_reportUtilizationCooldownEnforced() public {
+        vm.prank(OWNER);
         adapter.reportUtilization(100 ether, 30 ether);
+        vm.prank(OWNER);
         vm.expectRevert(RiskAdapter.Cooldown.selector);
         adapter.reportUtilization(100 ether, 20 ether);
     }
@@ -512,6 +525,7 @@ contract RiskAdapterTest is Test {
         uint256 minUsed = total / T.SCALE + 1;
         if (minUsed >= total) return; // total so small relative to SCALE that any used gives score > 0
         available = bound(available, 0, total - minUsed);
+        vm.prank(OWNER);
         adapter.reportUtilization(total, available);
         assertGe(adapter.currentRisk(), 1);
         assertLe(adapter.currentRisk(), T.SCALE);

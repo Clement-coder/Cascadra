@@ -30,5 +30,11 @@
       "address": null,
       "receiver": null
     }
+  },
+  "automation": {
+    "watcher": null,
+    "poker": null,
+    "aavePool": null,
+    "aaveAsset": null
   }
 }

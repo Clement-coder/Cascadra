@@ -6,11 +6,13 @@ import {
   CircleHelp,
   FlaskConical,
   GitBranch,
+  Landmark,
   LayoutDashboard,
   Network,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  ShieldCheck,
   UserRound,
   Wallet,
   type LucideIcon,
@@ -23,6 +25,8 @@ export type View =
   | "Incidents"
   | "Evaluation"
   | "Network setup"
+  | "Vault"
+  | "Governance"
   | "Wallet"
   | "Profile"
   | "Settings";
@@ -39,6 +43,13 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { title: "Evaluation", icon: FlaskConical },
     ],
   },
+  {
+    label: "Protect",
+    items: [
+      { title: "Vault", icon: ShieldCheck },
+      { title: "Governance", icon: Landmark },
+    ],
+  },
   { label: "Network", items: [{ title: "Network setup", icon: Network }] },
   {
     label: "Account",
@@ -52,6 +63,8 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 
 export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 export const ACCOUNT_VIEWS: View[] = ["Wallet", "Profile", "Settings"];
+/** Views that always read live contracts, so the Simulation/Testnet switch does not apply. */
+export const LIVE_VIEWS: View[] = ["Vault", "Governance"];
 export const sectionOf = (view: View) =>
   NAV_GROUPS.find((g) => g.items.some((i) => i.title === view))?.label ??
   "Monitor";

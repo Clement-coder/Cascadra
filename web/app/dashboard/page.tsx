@@ -80,6 +80,7 @@ import {
 import { ViewSkeleton } from "@/components/skeletons";
 import {
   ACCOUNT_VIEWS,
+  LIVE_VIEWS,
   NAV,
   Sidebar,
   sectionOf,
@@ -94,6 +95,12 @@ import {
   useProfile,
 } from "@/components/account";
 import { WalletGateScreen, useWalletGate } from "@/components/wallet-gate";
+import {
+  GovernanceView,
+  NetworkBanner,
+  OnchainIncidents,
+  VaultView,
+} from "@/components/protection";
 import {
   NO_METAMASK,
   hasMetaMask,
@@ -1510,7 +1517,8 @@ function Dashboard() {
   const [collapsed, setCollapsed] = useSidebarCollapse();
   const connection = useConnection();
   const profile = useProfile(connection.address);
-  const isAccount = ACCOUNT_VIEWS.includes(view);
+  const isLive = LIVE_VIEWS.includes(view);
+  const isAccount = ACCOUNT_VIEWS.includes(view) || isLive;
   // Ctrl/Cmd+B collapses the sidebar (not while typing).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1536,7 +1544,7 @@ function Dashboard() {
     return () => clearTimeout(timer);
   }, [view, mode]);
   // The initial view is server-rendered; only route changes show a skeleton.
-  const showSkeleton = switching;
+  const showSkeleton = switching && !isLive;
   useScrollReveal(!showSkeleton, `${view}-${mode}`);
   useEffect(() => {
     try {
@@ -1736,6 +1744,9 @@ function Dashboard() {
     Incidents: "Origin events, requested actions and destination receipts.",
     Evaluation: "Compare response policies under the same model inputs.",
     "Network setup": "Contract deployments, funding and execution evidence.",
+    Vault: "Tier 1: your Guardian Vault on Base Sepolia and the risk it is watching.",
+    Governance:
+      "Tier 2: proposals Cascadra filed for the community, with timelocks and veto.",
     Wallet: "Your connected wallet, balances and networks.",
     Profile: "Your identity and simulation activity in this browser.",
     Settings: "Appearance, interface and data preferences.",
@@ -1797,6 +1808,7 @@ function Dashboard() {
           </div>
         </header>
         <main id="main">
+          <NetworkBanner />
           <div className="page-top">
           <div className="page-heading">
             <div className="page-title">
@@ -1865,7 +1877,7 @@ function Dashboard() {
             key={`${view}-${mode}`}
             hidden={showSkeleton}
           >
-            {view === "Network setup" || mode === "testnet" ? (
+            {view === "Network setup" || (mode === "testnet" && !isAccount) ? (
                 <LiveNetwork />
               ) : (
                 <>
@@ -2221,6 +2233,7 @@ function Dashboard() {
                         onCreate={openSimulation}
                       />
                       <EventFeed incident={incident} />
+                      <OnchainIncidents />
                     </>
                   )}
                   {view === "Evaluation" && (
@@ -2229,6 +2242,8 @@ function Dashboard() {
                       initialSeverity={incident?.severity ?? 90}
                     />
                   )}
+                  {view === "Vault" && <VaultView />}
+                  {view === "Governance" && <GovernanceView />}
                   {view === "Wallet" && <WalletView />}
                   {view === "Profile" && (
                     <ProfileView

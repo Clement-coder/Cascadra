@@ -8,6 +8,9 @@ import {ProtectionReceiver} from "../src/ProtectionReceiver.sol";
 import {GuardianVault} from "../src/GuardianVault.sol";
 import {GovernanceEscalator} from "../src/GovernanceEscalator.sol";
 import {RiskAdapter} from "../src/RiskAdapter.sol";
+import {RiskWatcher} from "../src/RiskWatcher.sol";
+import {RiskPoker} from "../src/RiskPoker.sol";
+import {IAaveV3Pool} from "../src/IAaveV3Pool.sol";
 import {CascadraTypes as T} from "../src/CascadraTypes.sol";
 import {IPayable} from "@reactive/src/interfaces/IPayable.sol";
 
@@ -50,8 +53,19 @@ contract DeployRiskAdapter is Script {
         ));
         // riskType: 0 = Collateral (default). Override with RISK_ADAPTER_TYPE=1,2,3.
         uint8 riskType = uint8(vm.envOr("RISK_ADAPTER_TYPE", uint256(0)));
+        // Optional automatic source: an Aave V3 reserve on Base Sepolia. When AAVE_POOL and
+        // AAVE_ASSET are set the adapter reads utilization itself (see RiskWatcher below).
+        address pool  = vm.envOr("AAVE_POOL", address(0));
+        address asset = vm.envOr("AAVE_ASSET", address(0));
+        uint256 floor     = vm.envOr("RISK_FLOOR", uint256(0.8e18));
+        uint256 threshold = vm.envOr("ALERT_THRESHOLD", uint256(0.25e18));
         vm.startBroadcast();
         adapter = new RiskAdapter(id, riskType, owner);
+        if (pool != address(0) && asset != address(0)) {
+            require(owner == msg.sender, "OWNER_ADDRESS must broadcast to configure the source");
+            adapter.configureAaveSource(IAaveV3Pool(pool), asset);
+            adapter.setRiskModel(floor, threshold);
+        }
         vm.stopBroadcast();
     }
 }
@@ -202,5 +216,53 @@ contract ConfigureGraph is Script {
                 "ConfigureGraph: existing market config differs"
             );
         }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase 5 — Automatic risk: RiskWatcher (Lasna) → RiskPoker (Base) → RiskAdapter
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// @dev Run on Lasna. Watches the Aave reserve configured on the RiskAdapter.
+///      Record RISK_WATCHER_ADDRESS after broadcast.
+contract DeployRiskWatcher is Script {
+    function run() external returns (RiskWatcher watcher) {
+        require(block.chainid == 5318007, "Reactive Lasna only");
+        address owner   = vm.envAddress("OWNER_ADDRESS");
+        address pool    = vm.envAddress("AAVE_POOL");
+        address asset   = vm.envAddress("AAVE_ASSET");
+        uint256 minGap  = vm.envOr("WATCHER_MIN_INTERVAL", uint256(5 minutes));
+        uint256 funding = vm.envOr("WATCHER_FUNDING_WEI", uint256(0));
+        vm.startBroadcast();
+        watcher = new RiskWatcher{value: funding}(84532, pool, asset, minGap, owner);
+        vm.stopBroadcast();
+    }
+}
+
+/// @dev Run on Base Sepolia after DeployRiskWatcher. Record RISK_POKER_ADDRESS.
+///      Fund it (POKER_FUNDING_WEI) so it can pay for its callbacks.
+contract DeployRiskPoker is Script {
+    function run() external returns (RiskPoker poker) {
+        require(block.chainid == 84532, "Base Sepolia only");
+        address proxy   = vm.envAddress("BASE_CALLBACK_PROXY");
+        address watcher = vm.envAddress("RISK_WATCHER_ADDRESS");
+        address adapter = vm.envAddress("RISK_ADAPTER_ADDRESS");
+        uint256 funding = vm.envOr("POKER_FUNDING_WEI", uint256(0));
+        require(proxy.code.length > 0, "Base callback proxy has no code");
+        vm.startBroadcast();
+        poker = new RiskPoker{value: funding}(IPayable(payable(proxy)), watcher, RiskAdapter(adapter));
+        vm.stopBroadcast();
+    }
+}
+
+/// @dev Run on Lasna last: point the watcher at the poker and start the subscription.
+contract ConnectRiskWatcher is Script {
+    function run() external {
+        require(block.chainid == 5318007, "Reactive Lasna only");
+        RiskWatcher watcher = RiskWatcher(payable(vm.envAddress("RISK_WATCHER_ADDRESS")));
+        vm.startBroadcast();
+        watcher.setPoker(vm.envAddress("RISK_POKER_ADDRESS"));
+        watcher.subscribe();
+        vm.stopBroadcast();
     }
 }

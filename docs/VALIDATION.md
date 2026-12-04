@@ -62,3 +62,16 @@ The frontend was revised to a compact operations layout with neutral charcoal su
 Validation executed for this revision: TypeScript check passed; Next.js production export passed; all 10 desktop/mobile browser tests passed against the production export. Browser inspection recorded no runtime or hydration errors and no document overflow at 390px. Existing simulation completion, failure/retry, history persistence and JSON export workflows passed alongside the new filters. Contract sources and risk-model calculations were unchanged in this interface revision.
 
 Screenshots: `artifacts/cascadra-operations-desktop.png`, `artifacts/cascadra-operations-contained.png`, `artifacts/cascadra-operations-deployments.png`, and `artifacts/cascadra-operations-mobile.png`.
+
+## Protection features and automatic risk — 2026-12-04
+
+| Check | Observed result |
+| --- | --- |
+| `forge test` | 107 passed, 0 failed (80 existing + 27 for `RiskAdapter.poke`, `RiskWatcher`, `RiskPoker` and the owner-only `reportUtilization`) |
+| `npm run gas` | `reports/gas-report.txt`. Max observed: `RiskAdapter.poke` 192,498; `RiskWatcher.react` 187,520 (under the 900,000 reactive ceiling); `GuardianVault.deposit` 25,064, `withdraw` 41,754; `GovernanceEscalator.execute` 59,377, `veto` 49,440 |
+| Local two-chain run (Anvil as Base Sepolia and Unichain Sepolia, MetaMask stand-in) | Deposit, withdraw, Cascadra restriction blocking withdrawal, owner recovery, automatic Aave reading raising an incident, proposal listing with countdown, set target, veto, unsupported-network banner and switch: all passed with no page errors, desktop and 390 px mobile |
+| `npm run measure` against the local chains | One complete trial recorded with latency and gas per receipt; the script is ready for testnet data |
+
+Security fix: `RiskAdapter.reportUtilization` was permissionless and accepted caller-supplied totals, so anyone could fake a 100% reading and trigger an emergency. It is now owner-only; the permissionless path, `poke()`, reads the numbers from Aave itself.
+
+Still pending: testnet deployment, real automation runs (watcher subscription and callbacks on Lasna), and calibration of edge weights and sensitivities against historical data.

@@ -83,6 +83,35 @@ forge script script/CascadraDeployment.s.sol:ConfigureGraph \
 
 The script registers the six markets, subscribes to exact risk/acknowledgement sources, and installs the four sample edges. Re-running accepts already matching markets and does not duplicate subscriptions. Registry edits are append-only historical revisions; existing incidents retain their original revision. If a market address/receiver changes, subscribe the updated exact source again. Existing subscriptions remain billed if old sources emit; this MVP has no administrative unsubscribe UI.
 
+## 5b. Automatic risk score (optional, recommended)
+
+Without this step the RiskAdapter only raises incidents when its owner reports a score. With it, the score follows a real Aave V3 reserve on Base Sepolia.
+
+1. Take the Aave V3 Pool and reserve asset addresses for Base Sepolia from the official [Aave address book](https://github.com/bgd-labs/aave-address-book) and check them on the explorer. Set `AAVE_POOL` and `AAVE_ASSET` before running `DeployRiskAdapter`; the script then calls `configureAaveSource` and `setRiskModel(RISK_FLOOR, ALERT_THRESHOLD)`. For an adapter already deployed, call those two functions from the owner account.
+2. Check the reading: `cast call "$RISK_ADAPTER_ADDRESS" 'observe()(uint256,uint256)' --rpc-url "$BASE_SEPOLIA_RPC"` returns utilization and score in 1e18 scale.
+3. Deploy the watcher on Lasna (record `RISK_WATCHER_ADDRESS`):
+
+```bash
+forge script script/CascadraDeployment.s.sol:DeployRiskWatcher \
+  --rpc-url "$REACTIVE_LASNA_RPC" --account cascadra --sender "$OWNER_ADDRESS" --broadcast
+```
+
+4. Deploy the poker on Base Sepolia (record `RISK_POKER_ADDRESS`) and fund it so it can pay for callbacks (`POKER_FUNDING_WEI`, or `depositTo` on the callback proxy):
+
+```bash
+forge script script/CascadraDeployment.s.sol:DeployRiskPoker \
+  --rpc-url "$BASE_SEPOLIA_RPC" --account cascadra --sender "$OWNER_ADDRESS" --broadcast
+```
+
+5. Connect and subscribe on Lasna:
+
+```bash
+forge script script/CascadraDeployment.s.sol:ConnectRiskWatcher \
+  --rpc-url "$REACTIVE_LASNA_RPC" --account cascadra --sender "$OWNER_ADDRESS" --broadcast
+```
+
+From then on every Aave supply, borrow, withdrawal, repayment or liquidation on that reserve can trigger a reading, at most once per `WATCHER_MIN_INTERVAL` (default 300 s). `poke()` raises an incident only when the score reaches the alert threshold and either enters a higher response tier or an hour has passed since the last alert. Anyone can also call `poke()` directly, or use **Check Aave now** on the dashboard's Vault page. Record the three addresses under `automation` in `deployments/testnet.json`.
+
 ## 6. Funding and gas preflight
 
 Fund the coordinator in REACT and **each** destination receiver in that chain's native ETH. Read all three distinct values: contract native balance, service-provider reserves and provider debt. Any outstanding provider debt can halt delivery. Use the [Reactive economy documentation](https://dev.reactive.network/economy) for current fee coefficients and provider parameters. A failed callback can still incur charges.
@@ -124,7 +153,7 @@ Collect and link each transaction in order:
 
 Include one blocked branch: insufficient receiver funding or a reverting application must not unlock C. After funding/repair, expiry and owner-authorised retry should produce a new action ID. Check that a late receipt for the old attempt does not advance it. `expireAction(actionId)` is permissionless only after its 600-second deadline; `retryAction(actionId)` requires the coordinator owner. An incident expires after 3,600 seconds, with `expireIncident` called explicitly. `recover()` on each market requires its owner and is not automatically invoked.
 
-Keep Lasna request/verification transactions separate from destination application transactions. Record both fee domains and actual block timestamps. Run repeated scenarios before calculating median/p95 latency, and disclose sample size, endpoint and model configuration. The local browser's elapsed times cannot be substituted.
+Keep Lasna request/verification transactions separate from destination application transactions. Record both fee domains and actual block timestamps. `npm run measure` reads the deployed adapter and receivers and writes per-incident latency and gas cost to `reports/onchain-measurements.json`; it sends no transactions. Run repeated scenarios before calculating median/p95 latency, and disclose sample size, endpoint and model configuration. The local browser's elapsed times cannot be substituted.
 
 ## 9. Submission record
 

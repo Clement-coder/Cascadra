@@ -3,28 +3,44 @@ import { test, expect, type Page } from "@playwright/test";
 const ACCOUNT = "0x8ba1f109551bD432803012645Ac136ddd64DBA72";
 
 /** A minimal MetaMask provider that is already connected, so the dashboard opens. */
-async function withWallet(page: Page) {
-  await page.addInitScript((account) => {
+async function withWallet(page: Page, chainId = "0x14a34") {
+  await page.addInitScript(({ account, chainId }) => {
+    let current = chainId;
+    const listeners: Record<string, ((v: unknown) => void)[]> = {};
     (window as unknown as { ethereum: unknown }).ethereum = {
       isMetaMask: true,
-      request: async ({ method }: { method: string }) => {
+      request: async ({
+        method,
+        params,
+      }: {
+        method: string;
+        params: { chainId: string }[];
+      }) => {
         if (method === "eth_accounts" || method === "eth_requestAccounts")
           return [account];
-        if (method === "eth_chainId") return "0x14a34";
+        if (method === "eth_chainId") return current;
+        if (method === "wallet_switchEthereumChain") {
+          current = params[0].chainId;
+          (listeners.chainChanged ?? []).forEach((f) => f(current));
+          return null;
+        }
         if (method.endsWith("Permissions"))
           return [{ parentCapability: "eth_accounts" }];
         return null;
       },
-      on() {},
+      on(event: string, f: (v: unknown) => void) {
+        (listeners[event] ??= []).push(f);
+      },
       removeListener() {},
     };
     localStorage.setItem("wagmi.recentConnectorId", '"metaMask"');
-  }, ACCOUNT);
+  }, { account: ACCOUNT, chainId });
 }
 
 // Every test runs with a connected wallet unless its title says otherwise.
 test.beforeEach(async ({ page }, info) => {
-  if (!info.title.startsWith("without a wallet")) await withWallet(page);
+  if (info.title.startsWith("without a wallet")) return;
+  await withWallet(page, info.title.startsWith("on mainnet") ? "0x1" : "0x14a34");
 });
 
 async function navigate(page: Page, name: string) {
@@ -227,6 +243,34 @@ test("wallet, profile and settings pages show the connected account", async ({
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.motion))
     .toBe("reduce");
+});
+
+test("vault, governance and on-chain incidents explain undeployed contracts", async ({
+  page,
+}) => {
+  await page.goto("/dashboard/");
+  await navigate(page, "Vault");
+  await expect(
+    page.getByRole("heading", { name: "Guardian Vault is not deployed yet" }),
+  ).toBeVisible();
+  await navigate(page, "Governance");
+  await expect(
+    page.getByRole("heading", { name: "Governance Escalator is not deployed yet" }),
+  ).toBeVisible();
+  await navigate(page, "Incidents");
+  await expect(
+    page.getByText("Real incidents appear here once CascadraReactive is deployed."),
+  ).toBeVisible();
+});
+
+test("on mainnet, the dashboard asks to switch networks", async ({ page }) => {
+  await page.goto("/dashboard/");
+  const banner = page.getByRole("alert").filter({
+    hasText: "MetaMask is on an unsupported network",
+  });
+  await expect(banner).toBeVisible();
+  await banner.getByRole("button", { name: "Switch to Base Sepolia" }).click();
+  await expect(banner).toBeHidden();
 });
 
 test("disconnecting returns to the landing page", async ({ page }) => {

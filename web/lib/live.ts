@@ -28,6 +28,12 @@ export const deployments = manifest as unknown as {
     MarketKey,
     { role: string; description: string; chainId: number; address: Address | null; receiver: Address | null }
   >;
+  automation?: {
+    watcher: Address | null;
+    poker: Address | null;
+    aavePool: Address | null;
+    aaveAsset: Address | null;
+  };
 };
 export const lasna = defineChain({
   id: 5318007,
@@ -294,5 +300,116 @@ export async function readLiveSnapshot(): Promise<{
     ),
     incidents,
     limitedHistory,
+  };
+}
+
+export type OnchainIncident = {
+  id: Hex;
+  origin: Hex;
+  risk: number; // 0–1
+  status: number;
+  pending: number;
+  remaining: number;
+  failures: number;
+  confirmed: number;
+  rejected: number;
+  block: bigint;
+  tx: Hex;
+};
+
+export const INCIDENT_STATUS = [
+  "None",
+  "Active",
+  "Contained",
+  "Blocked",
+  "Expired",
+  "Cancelled",
+] as const;
+
+/**
+ * Incidents recorded by CascadraReactive on Lasna, newest first. Returns
+ * `configured: false` while the coordinator address is not in the manifest.
+ */
+export async function readOnchainIncidents(blocks = 20_000n): Promise<{
+  configured: boolean;
+  incidents: OnchainIncident[];
+  fromBlock: bigint;
+  limitedHistory: boolean;
+}> {
+  const address = deployments.reactive.address;
+  if (!address)
+    return { configured: false, incidents: [], fromBlock: 0n, limitedHistory: false };
+  const client = clients[5318007];
+  const head = await client.getBlockNumber();
+  const window = head > blocks ? head - blocks : 0n;
+  const declared =
+    deployments.reactive.deploymentBlock === null
+      ? window
+      : BigInt(deployments.reactive.deploymentBlock);
+  const fromBlock = declared > window ? declared : window;
+  const created: { id: Hex; origin: Hex; risk: bigint; block: bigint; tx: Hex }[] = [];
+  const verdicts = new Map<Hex, { confirmed: number; rejected: number }>();
+  for (let start = fromBlock; start <= head; start += 1000n) {
+    const end = start + 999n < head ? start + 999n : head;
+    const logs = await client.getContractEvents({
+      address,
+      abi: cascadraReactiveAbi,
+      fromBlock: start,
+      toBlock: end,
+    });
+    for (const log of logs) {
+      const args = log.args as {
+        incidentId?: Hex;
+        originMarket?: Hex;
+        riskScore?: bigint;
+        result?: number;
+      };
+      if (!args.incidentId) continue;
+      if (log.eventName === "IncidentCreated" && log.transactionHash)
+        created.push({
+          id: args.incidentId,
+          origin: args.originMarket ?? "0x",
+          risk: args.riskScore ?? 0n,
+          block: log.blockNumber ?? 0n,
+          tx: log.transactionHash,
+        });
+      if (log.eventName === "AcknowledgementVerified") {
+        const v = verdicts.get(args.incidentId) ?? { confirmed: 0, rejected: 0 };
+        if (args.result === 0) v.confirmed++;
+        else v.rejected++;
+        verdicts.set(args.incidentId, v);
+      }
+    }
+  }
+  const latest = created.reverse().slice(0, 20);
+  const incidents = await Promise.all(
+    latest.map(async (c) => {
+      const state = await client.readContract({
+        address,
+        abi: cascadraReactiveAbi,
+        functionName: "getIncident",
+        args: [c.id],
+      });
+      const v = verdicts.get(c.id) ?? { confirmed: 0, rejected: 0 };
+      return {
+        id: c.id,
+        origin: c.origin,
+        risk: Number(formatEther(c.risk)),
+        status: Number(state.status),
+        pending: Number(state.pendingActions),
+        remaining: Number(state.remainingMarkets),
+        failures: Number(state.failures),
+        confirmed: v.confirmed,
+        rejected: v.rejected,
+        block: c.block,
+        tx: c.tx,
+      };
+    }),
+  );
+  return {
+    configured: true,
+    incidents,
+    fromBlock,
+    limitedHistory: fromBlock > (deployments.reactive.deploymentBlock === null ? 0n : BigInt(deployments.reactive.deploymentBlock)),
   };
 }

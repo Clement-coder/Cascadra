@@ -16,7 +16,9 @@
     "format": "prettier --write web/app web/components web/lib scripts/*.mjs scripts/*.ts tests playwright.config.ts package.json",
     "start": "python3 -m http.server 3000 --bind 127.0.0.1 --directory web/out",
     "predev": "node scripts/prepare-web.mjs",
-    "prebuild": "node scripts/prepare-web.mjs"
+    "prebuild": "node scripts/prepare-web.mjs",
+    "gas": "cd contracts && forge test --gas-report --match-contract 'RiskAutomationTest|RiskWatcherTest|RiskPokerTest|GuardianVaultTest|GovernanceEscalatorTest' > ../reports/gas-report.txt",
+    "measure": "tsx scripts/measure-onchain.ts"
   },
   "keywords": [],
   "author": "",
