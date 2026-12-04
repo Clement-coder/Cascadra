@@ -25,7 +25,14 @@ export function useSearchShortcut(open: () => void) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         open();
-      } else if (e.key === "/" && !typing) {
+      } else if (
+        e.key === "/" &&
+        !typing &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !document.querySelector("dialog[open]")
+      ) {
         e.preventDefault();
         open();
       }
@@ -81,6 +88,11 @@ export function CommandPalette({
   }, [items, query]);
 
   useEffect(() => setActive(0), [query]);
+  // Keep the active row valid when the item list shrinks (e.g. an incident is
+  // removed while the palette is open).
+  useEffect(() => {
+    setActive((a) => Math.min(a, Math.max(results.length - 1, 0)));
+  }, [results.length]);
   useEffect(() => {
     list.current
       ?.querySelector<HTMLElement>(`[data-index="${active}"]`)
@@ -140,10 +152,12 @@ export function CommandPalette({
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
               e.preventDefault();
-              setActive((a) => Math.min(a + 1, results.length - 1));
+              setActive((a) =>
+                results.length ? Math.min(a + 1, results.length - 1) : 0,
+              );
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
-              setActive((a) => Math.max(a - 1, 0));
+              setActive((a) => (results.length ? Math.max(a - 1, 0) : 0));
             } else if (e.key === "Enter") {
               e.preventDefault();
               choose(results[active]);

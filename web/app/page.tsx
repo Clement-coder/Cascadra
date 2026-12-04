@@ -115,6 +115,7 @@ function RiskGauge({ value }: { value?: number }) {
   const tier = value === undefined ? undefined : tierOf(value);
   const size = 160,
     cx = 80,
+    cy = 80,
     r = 60,
     sweep = 270,
     start = 135;
@@ -122,7 +123,7 @@ function RiskGauge({ value }: { value?: number }) {
     arc = (c * sweep) / 360;
   const at = (pct: number, radius: number) => {
     const a = ((start + (sweep * pct) / 100) * Math.PI) / 180;
-    return [cx + radius * Math.cos(a), cx + radius * Math.sin(a)] as const;
+    return [cx + radius * Math.cos(a), cy + radius * Math.sin(a)] as const;
   };
   const tip = at(v, r);
   return (
@@ -147,20 +148,20 @@ function RiskGauge({ value }: { value?: number }) {
         <circle
           className="gauge-track"
           cx={cx}
-          cy={cx}
+          cy={cy}
           r={r}
           strokeDasharray={`${arc} ${c}`}
-          transform={`rotate(${start} ${cx} ${cx})`}
+          transform={`rotate(${start} ${cx} ${cy})`}
         />
         {value !== undefined && (
           <>
             <circle
               className="gauge-value"
               cx={cx}
-              cy={cx}
+              cy={cy}
               r={r}
               strokeDasharray={`${(arc * v) / 100} ${c}`}
-              transform={`rotate(${start} ${cx} ${cx})`}
+              transform={`rotate(${start} ${cx} ${cy})`}
             />
             <circle className="gauge-tip" cx={tip[0]} cy={tip[1]} r={6.5} />
           </>
@@ -554,13 +555,17 @@ function useAppearance() {
   const [theme, setTheme] = useState<Theme>("dark"),
     [mode, setMode] = useState<Mode>("system"),
     [accent, setAccentState] = useState<Accent>("slate");
+  const animating = useRef(false);
   /** Runs `commit` inside a view transition with the diagonal wipe. */
   const wipe = useCallback((commit: () => void, toward: Theme) => {
     const root = document.documentElement;
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    if (reduced || !document.startViewTransition) return commit();
+    // Don't stack transitions; a second toggle just commits immediately.
+    if (reduced || !document.startViewTransition || animating.current)
+      return commit();
+    animating.current = true;
     root.classList.add("theme-transition");
     const transition = document.startViewTransition(commit);
     transition.ready
@@ -575,9 +580,10 @@ function useAppearance() {
         ),
       )
       .catch(() => {});
-    transition.finished.finally(() =>
-      root.classList.remove("theme-transition"),
-    );
+    transition.finished.finally(() => {
+      animating.current = false;
+      root.classList.remove("theme-transition");
+    });
   }, []);
   const apply = useCallback(
     (next: Theme) => {
@@ -596,7 +602,13 @@ function useAppearance() {
     const stored = readStore(THEME_KEY);
     setMode(stored === "light" || stored === "dark" ? stored : "system");
     const a = root.dataset.accent;
-    if (ACCENTS.some((x) => x.id === a)) setAccentState(a as Accent);
+    if (ACCENTS.some((x) => x.id === a)) {
+      setAccentState(a as Accent);
+    } else {
+      // Ignore a stale/invalid stored value instead of leaving a dangling token.
+      root.dataset.accent = "slate";
+      setAccentState("slate");
+    }
     const media = window.matchMedia("(prefers-color-scheme: light)");
     const follow = () => {
       const s = readStore(THEME_KEY);
@@ -625,11 +637,11 @@ function useAppearance() {
       const root = document.documentElement;
       writeStore(ACCENT_KEY, next);
       if (root.dataset.accent === next) return;
-      // Same corner-to-corner wipe as the theme, sweeping from the top-right.
+      // Reuse the theme's wipe direction for the current mode.
       wipe(() => {
         flushSync(() => setAccentState(next));
         root.dataset.accent = next;
-      }, "light");
+      }, root.dataset.theme === "light" ? "light" : "dark");
     },
     [wipe],
   );
@@ -650,17 +662,24 @@ function AppearanceMenu({
   onAccent: (accent: Accent) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null),
+    menu = useRef<HTMLDivElement>(null),
+    toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
       if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        toggle.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
+    // Move focus into the popover so keyboard users can reach the options.
+    menu.current?.querySelector<HTMLButtonElement>("button")?.focus();
     return () => {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
@@ -674,6 +693,7 @@ function AppearanceMenu({
   return (
     <div className="appearance" ref={wrap}>
       <button
+        ref={toggle}
         className="icon-button theme-toggle"
         aria-label="Appearance"
         aria-haspopup="true"
@@ -685,6 +705,7 @@ function AppearanceMenu({
       </button>
       {open && (
         <div
+          ref={menu}
           className="appearance-menu"
           role="dialog"
           aria-label="Appearance settings"
@@ -1456,24 +1477,19 @@ export default function Dashboard() {
   }, []);
   useSearchShortcut(openPalette);
   const incident = incidents.find((i) => i.id === incidentId) ?? incidents[0];
-  const [booting, setBooting] = useState(true),
-    [switching, setSwitching] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const firstView = useRef(true);
-  useEffect(() => {
-    if (!loaded) return;
-    const timer = setTimeout(() => setBooting(false), 750);
-    return () => clearTimeout(timer);
-  }, [loaded]);
   useLayoutEffect(() => {
     if (firstView.current) {
       firstView.current = false;
       return;
     }
     setSwitching(true);
-    const timer = setTimeout(() => setSwitching(false), 380);
+    const timer = setTimeout(() => setSwitching(false), 260);
     return () => clearTimeout(timer);
   }, [view, mode]);
-  const showSkeleton = booting || switching;
+  // The initial view is server-rendered; only route changes show a skeleton.
+  const showSkeleton = switching;
   useScrollReveal(!showSkeleton, `${view}-${mode}`);
   useEffect(() => {
     try {
@@ -1836,15 +1852,12 @@ export default function Dashboard() {
               {storageWarning}
             </div>
           )}
-          {showSkeleton ? (
-            <ViewSkeleton
-              view={mode === "testnet" ? "Network setup" : view}
-              incident={incident}
-              incidentCount={incidents.length}
-            />
-          ) : (
-            <div className="view-content" key={`${view}-${mode}`}>
-              {view === "Network setup" || mode === "testnet" ? (
+          <div
+            className="view-content"
+            key={`${view}-${mode}`}
+            hidden={showSkeleton}
+          >
+            {view === "Network setup" || mode === "testnet" ? (
                 <LiveNetwork />
               ) : (
                 <>
@@ -2210,7 +2223,13 @@ export default function Dashboard() {
                   )}
                 </>
               )}
-            </div>
+          </div>
+          {showSkeleton && (
+            <ViewSkeleton
+              view={mode === "testnet" ? "Network setup" : view}
+              incident={incident}
+              incidentCount={incidents.length}
+            />
           )}
           <footer className="page-footer">
             <span>

@@ -147,6 +147,16 @@ export function MiniBars({
 }) {
   const [tip, setTip] = useState<Tip>(null);
   const [ref, seen] = useInView<HTMLDivElement>();
+  const show = (el: HTMLElement, d: (typeof data)[number]) => {
+    const parent = el.parentElement!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    setTip({
+      x: box.left - parent.left + box.width / 2,
+      y: box.top - parent.top,
+      title: d.label,
+      value: d.display,
+    });
+  };
   if (!data.length)
     return (
       <div
@@ -162,7 +172,7 @@ export function MiniBars({
       ref={ref}
       className="mini-bars"
       style={{ height }}
-      role="img"
+      role="group"
       aria-label={ariaLabel}
       onMouseLeave={() => setTip(null)}
     >
@@ -170,17 +180,12 @@ export function MiniBars({
         <span
           key={`${d.label}-${i}`}
           className="mini-bar-hit"
-          onMouseEnter={(e) => {
-            const parent =
-              e.currentTarget.parentElement!.getBoundingClientRect();
-            const box = e.currentTarget.getBoundingClientRect();
-            setTip({
-              x: box.left - parent.left + box.width / 2,
-              y: box.top - parent.top,
-              title: d.label,
-              value: d.display,
-            });
-          }}
+          role="img"
+          tabIndex={0}
+          aria-label={`${d.label}: ${d.display}`}
+          onMouseEnter={(e) => show(e.currentTarget, d)}
+          onFocus={(e) => show(e.currentTarget, d)}
+          onBlur={() => setTip(null)}
         >
           <i
             className={`mini-bar tone-${d.tone ?? "series"}`}

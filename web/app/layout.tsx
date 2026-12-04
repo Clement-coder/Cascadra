@@ -26,7 +26,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var t;try{t=localStorage.getItem("cascadra.theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;var a;try{a=localStorage.getItem("cascadra.accent")}catch(e){}document.documentElement.dataset.accent=a||"slate"})()`,
+            __html: `(function(){var t;try{t=localStorage.getItem("cascadra.theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;var A=["slate","blue","teal","violet","amber","rose"],a;try{a=localStorage.getItem("cascadra.accent")}catch(e){}document.documentElement.dataset.accent=A.indexOf(a)>=0?a:"slate"})()`,
           }}
         />
       </head>

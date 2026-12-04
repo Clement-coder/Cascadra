@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+// `useLayoutEffect` warns during SSR, so use `useEffect` there instead. The
+// tween only runs in the browser, where the layout effect avoids a flash of
+// the final value before the count-up starts.
+const useIsoLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const reduced = () =>
   typeof window !== "undefined" &&
@@ -34,24 +40,42 @@ export function useInView<T extends Element>() {
 }
 
 /**
- * Tweens from the previously shown value (0 on first run) to `target` once
- * `start` is true. Later target changes animate from wherever it currently is.
+ * Tweens towards `target` once `start` is true. The value starts at `target`
+ * so server-rendered / no-JS markup shows real numbers. Values that are already
+ * on screen at mount are shown immediately; values that enter the viewport
+ * later count up from zero. Later target changes animate from the shown value.
  */
 export function useTween(
   target: number,
   start: boolean,
   { duration = 1100, delay = 0, ease = easeOutExpo } = {},
 ) {
-  const [value, setValue] = useState(0);
-  const shown = useRef(0);
-  useEffect(() => {
+  const [value, setValue] = useState(target);
+  const shown = useRef(target);
+  const started = useRef(false);
+  const mounted = useRef(0);
+  if (!mounted.current) mounted.current = Date.now();
+  useIsoLayoutEffect(() => {
     if (!start) return;
     if (reduced()) {
       shown.current = target;
       setValue(target);
       return;
     }
-    const from = shown.current;
+    const first = !started.current;
+    // Avoid a flash on above-the-fold counters: if the hook started tracking
+    // almost immediately after mount, keep the rendered target instead of
+    // rewinding to zero. Elements that enter later still count up.
+    if (first && Date.now() - mounted.current < 200) {
+      started.current = true;
+      shown.current = target;
+      setValue(target);
+      return;
+    }
+    const from = first ? 0 : shown.current;
+    started.current = true;
+    shown.current = from;
+    setValue(from);
     let frame = 0;
     let begin = 0;
     const tick = (now: number) => {
@@ -65,7 +89,7 @@ export function useTween(
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [target, start, duration, delay, ease]);
-  return value;
+  return start ? value : target;
 }
 
 /** Animated number. Counts up when it scrolls into view and re-tweens on change. */

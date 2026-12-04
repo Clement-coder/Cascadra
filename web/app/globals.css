@@ -179,8 +179,9 @@ h3,
 p {
   margin: 0;
 }
-/* App-wide grain texture: the noise is pre-blended onto each theme's
-   background colour, so scrolling paints a plain tile with no live blending. */
+/* App-wide grain texture: procedurally generated (scripts/generate-noise.py)
+   and pre-blended onto each theme's background colour, so scrolling paints a
+   plain tile with no live blending. */
 /* Dark mode: the grain is baked onto the sidebar colour (#101214), so the
    texture stays visible under a dark layer that matches the sidebar.
    Light mode: a faint flat dim (--bg-dim) over the light grain. */
@@ -247,7 +248,8 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+.mini-bar-hit:focus-visible {
   outline: 2px solid var(--sel);
   outline-offset: 2px;
 }
@@ -3807,6 +3809,9 @@ nav button,
 }
 .hero-art {
   will-change: transform;
+}
+.hero-art.off {
+  will-change: auto;
 }
 .sr {
   opacity: 0;

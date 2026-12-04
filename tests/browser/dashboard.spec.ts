@@ -126,3 +126,57 @@ test("market search and network filtering select actual registry rows", async ({
   await page.getByRole("button", { name: "View details for Market C" }).click();
   await expect(page.locator(".inspector h3")).toHaveText("Governance Escalator");
 });
+
+test("the initial view is server-rendered, so it works without JavaScript", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Overview", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Response tiers" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Dependency topology" }),
+  ).toBeVisible();
+  await context.close();
+});
+
+test("command palette navigation and appearance choices persist", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  await page.keyboard.press("Control+K");
+  await expect(
+    page.getByRole("dialog", { name: "Search Cascadra" }),
+  ).toBeVisible();
+  await page
+    .getByRole("combobox", { name: /Search pages/ })
+    .fill("evaluation");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Evaluation", exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Appearance" }).click();
+  await page.getByRole("radio", { name: "Light", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
+    .toBe("light");
+  await page.getByRole("radio", { name: "Blue accent" }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.accent))
+    .toBe("blue");
+
+  await page.reload();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
+    .toBe("light");
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.accent))
+    .toBe("blue");
+});
