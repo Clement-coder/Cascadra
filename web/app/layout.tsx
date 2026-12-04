@@ -9,10 +9,26 @@ const grotesk = Space_Grotesk({
 });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
+const title = "Cascadra | Cross-chain risk containment";
+const description =
+  "Dependency-aware, acknowledgement-gated risk containment. Explore the six-market simulation and inspect verified testnet execution.";
+
 export const metadata: Metadata = {
-  title: "Cascadra | Cross-chain risk containment",
-  description:
-    "Dependency-aware, acknowledgement-gated risk containment. Explore the six-market simulation and inspect verified testnet execution.",
+  // Link previews need absolute URLs; the preview images themselves come
+  // from app/opengraph-image.png and app/twitter-image.png.
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://cascadra-web.vercel.app",
+  ),
+  title,
+  description,
+  openGraph: {
+    type: "website",
+    siteName: "Cascadra",
+    title,
+    description,
+    url: "/",
+  },
+  twitter: { card: "summary_large_image", title, description },
 };
 export default function RootLayout({
   children,

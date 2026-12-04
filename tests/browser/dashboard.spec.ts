@@ -12,7 +12,7 @@ test("full simulation confirms destinations and persists the incident history", 
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/dashboard/");
   await expect(
     page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
@@ -48,7 +48,7 @@ test("full simulation confirms destinations and persists the incident history", 
 test("a failed branch can be retried without falsely advancing downstream", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/dashboard/");
   await page.getByRole("button", { name: "Simulate incident" }).click();
   await page.getByLabel("Execution scenario").selectOption("revert");
   await page.getByRole("button", { name: "Run simulation" }).click();
@@ -67,7 +67,7 @@ test("a failed branch can be retried without falsely advancing downstream", asyn
 test("configuration, evaluation exports and honest deployment state work", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/dashboard/");
   await navigate(page, "Dependencies");
   await page.getByLabel("A to B weight").fill("50");
   await expect(page.getByLabel("A to B weight")).toHaveValue("50");
@@ -96,7 +96,7 @@ test("mobile layout contains overflow and damaged browser history is recoverable
   await page.addInitScript(() =>
     localStorage.setItem("cascadra.v1", "{bad-json"),
   );
-  await page.goto("/");
+  await page.goto("/dashboard/");
   await expect(
     page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
@@ -113,7 +113,7 @@ test("mobile layout contains overflow and damaged browser history is recoverable
 test("market search and network filtering select actual registry rows", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/dashboard/");
   const rows = page.locator(".market-table tbody tr");
   await expect(rows).toHaveCount(6);
   await page.getByLabel("Search markets").fill("guardian");
@@ -132,7 +132,7 @@ test("the initial view is server-rendered, so it works without JavaScript", asyn
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/dashboard/");
   await expect(
     page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
@@ -148,7 +148,7 @@ test("the initial view is server-rendered, so it works without JavaScript", asyn
 test("command palette navigation and appearance choices persist", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/dashboard/");
 
   await page.keyboard.press("Control+K");
   await expect(

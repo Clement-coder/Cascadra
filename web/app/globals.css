@@ -924,6 +924,13 @@ main {
 main > * + * {
   margin-top: 20px;
 }
+/* Page heading + data-source bar. On phones the two regroup so the
+   Simulation/Testnet switch and "Simulate incident" share one line. */
+.page-top {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 .page-heading {
   display: flex;
   align-items: flex-end;
@@ -4050,3 +4057,326 @@ kbd {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Small screens: theme panel, wallet, and no zoom on input focus
+   ========================================================================== */
+@media (max-width: 760px) {
+  /* Pin the panel under the sticky top bar, full width with a margin, so it
+     never runs off the left edge when the button sits mid-bar. */
+  .appearance-menu {
+    position: fixed;
+    top: 68px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: 420px;
+    margin-left: auto;
+    max-height: calc(100dvh - 84px);
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .appearance-modes button {
+    min-height: 56px;
+    font-size: 13px;
+  }
+  .appearance-accents {
+    gap: 10px;
+  }
+  .swatch {
+    max-width: 44px;
+    justify-self: center;
+    width: 100%;
+  }
+  .wallet-error {
+    position: fixed;
+    top: 68px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+@media (max-width: 380px) {
+  .wallet-word {
+    display: none;
+  }
+  .topbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .topbar-right {
+    gap: 6px;
+  }
+  .button.wallet {
+    padding-inline: 10px;
+  }
+}
+/* iOS Safari zooms the page when a focused field's text is under 16px.
+   Fields use 16px on phones and touch screens, so focusing never zooms. */
+@media (max-width: 760px), (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-top {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    grid-template-areas:
+      "title title"
+      "tabs action"
+      "meta meta";
+    align-items: center;
+    gap: 14px 10px;
+  }
+  .page-top .page-heading,
+  .page-top .mode-bar {
+    display: contents;
+  }
+  .page-top .page-title {
+    grid-area: title;
+  }
+  .page-top .heading-actions {
+    grid-area: action;
+    justify-self: end;
+  }
+  .page-top .mode-tabs {
+    grid-area: tabs;
+    justify-self: start;
+  }
+  .page-top .mode-tabs button {
+    padding-inline: 12px;
+  }
+  .page-top .heading-actions .button {
+    white-space: nowrap;
+  }
+  .page-top .mode-description {
+    grid-area: meta;
+  }
+}
+@media (max-width: 380px) {
+  .simulate-word {
+    display: none;
+  }
+  .page-top .mode-tabs button {
+    padding-inline: 9px;
+  }
+  .page-top .heading-actions .button {
+    padding-inline: 12px;
+  }
+}
+
+/* Hero on phones: gauge beside the status label and title, then the
+   description, tags and verification box at full width. The skeleton uses
+   the same classes, so it keeps matching. */
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: stretch;
+    align-items: center;
+    gap: 0 16px;
+    padding: 20px;
+  }
+  .hero > .gauge {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 104px;
+    height: 104px;
+  }
+  .hero .gauge-label strong {
+    font-size: 26px;
+  }
+  .hero .gauge-label span {
+    margin-top: 3px;
+    font-size: 8.5px;
+  }
+  /* The tier already shows in the "Origin tier" tag; keep the small gauge clean. */
+  .hero .gauge-label em {
+    display: none;
+  }
+  .hero-copy {
+    display: contents;
+  }
+  .hero-copy > * {
+    position: relative;
+    z-index: 1;
+  }
+  .hero-kicker {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+  .hero h2 {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin-top: 6px;
+    font-size: 22px;
+    line-height: 1.15;
+  }
+  .hero-copy > p {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 18px;
+  }
+  .hero-chips {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    margin-top: 14px;
+  }
+  .hero-progress {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+    margin-top: 18px;
+    box-sizing: border-box;
+  }
+  .hero-progress > :first-child {
+    grid-column: 1 / -1;
+  }
+  .hero-progress .donut {
+    grid-row: 2 / span 2;
+  }
+}
+@media (max-width: 380px) {
+  .hero {
+    gap: 0 12px;
+    padding: 16px;
+  }
+  .hero > .gauge {
+    width: 92px;
+    height: 92px;
+  }
+  .hero .gauge-label strong {
+    font-size: 23px;
+  }
+  .hero .gauge-label span {
+    font-size: 7.5px;
+    letter-spacing: 0.08em;
+  }
+  .hero h2 {
+    font-size: 20px;
+  }
+}
+
+/* ==========================================================================
+   Landing: one centred hero that fills the screen, no scrolling
+   ========================================================================== */
+.landing {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  height: 100dvh;
+  padding: 24px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.landing-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 720px;
+  text-align: center;
+}
+.landing-inner > * {
+  animation: landing-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.landing-inner > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.landing-inner > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.landing-inner > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+.landing-inner > :nth-child(5) {
+  animation-delay: 0.32s;
+}
+.landing-inner > :nth-child(6) {
+  animation-delay: 0.4s;
+}
+@keyframes landing-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+.landing-mark {
+  width: 40px;
+  height: 45px;
+  color: var(--text);
+}
+.landing h1 {
+  margin-top: 28px;
+  font-family: var(--display);
+  font-size: clamp(40px, 7vw, 72px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.landing h1 span {
+  color: var(--muted);
+}
+.landing p {
+  max-width: 600px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: clamp(16px, 2vw, 18px);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.button.landing-cta {
+  gap: 10px;
+  height: 50px;
+  margin-top: 36px;
+  padding: 0 26px;
+  border-radius: 8px;
+  font-size: 15.5px;
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.2s;
+}
+.button.landing-cta:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.button.landing-cta:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.landing-note {
+  min-height: 20px;
+  margin-top: 16px;
+  color: var(--faint);
+  font-size: 13px;
+}
+.landing-note a {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-height: 560px) {
+  .landing h1 {
+    margin-top: 14px;
+    font-size: 36px;
+  }
+  .landing p {
+    margin-top: 12px;
+  }
+  .button.landing-cta {
+    margin-top: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-inner > * {
+    animation: none;
+  }
+}
+
